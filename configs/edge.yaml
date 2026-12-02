@@ -1,0 +1,37 @@
+experiment:
+  name: edgeagent_quantization_benchmark
+  seed: 42
+
+model:
+  source: Qwen/Qwen2.5-Coder-0.5B-Instruct
+
+runtime:
+  backend: llama_cpp
+  context_length: 2048
+  threads: 4
+  gpu_layers: 0
+  max_new_tokens: 256
+  temperature: 0.0
+  warmup_runs: 1
+  repetitions: 3
+
+variants:
+  - name: E1_F16
+    precision: F16
+    model_path: model_weights/qwen-coder-f16.gguf
+
+  - name: E2_Q8
+    precision: Q8_0
+    model_path: model_weights/qwen-coder-q8_0.gguf
+
+  - name: E3_Q4
+    precision: Q4_K_M
+    model_path: model_weights/qwen-coder-q4_k_m.gguf
+
+evaluation:
+  split: development
+  max_tasks: 5
+  execution_enabled: true
+
+output:
+  directory: results/edge_benchmark
