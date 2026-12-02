@@ -1,0 +1,122 @@
+[
+  {
+    "task_id": "SFT001",
+    "split": "train",
+    "prompt": "Implement sum_even(numbers), returning the sum of all even integers in a list.",
+    "entry_point": "sum_even",
+    "solution": "def sum_even(numbers):\n    return sum(n for n in numbers if n % 2 == 0)",
+    "tests": [
+      "assert sum_even([1, 2, 3, 4]) == 6",
+      "assert sum_even([]) == 0",
+      "assert sum_even([-2, -3, 4]) == 2"
+    ]
+  },
+  {
+    "task_id": "SFT002",
+    "split": "train",
+    "prompt": "Implement count_vowels(text), counting English vowels regardless of case.",
+    "entry_point": "count_vowels",
+    "solution": "def count_vowels(text):\n    return sum(c.lower() in 'aeiou' for c in text)",
+    "tests": [
+      "assert count_vowels('Hello') == 2",
+      "assert count_vowels('AEIOU') == 5",
+      "assert count_vowels('xyz') == 0"
+    ]
+  },
+  {
+    "task_id": "SFT003",
+    "split": "train",
+    "prompt": "Implement flatten_once(rows), flattening a list of lists by exactly one level.",
+    "entry_point": "flatten_once",
+    "solution": "def flatten_once(rows):\n    return [item for row in rows for item in row]",
+    "tests": [
+      "assert flatten_once([[1, 2], [3]]) == [1, 2, 3]",
+      "assert flatten_once([]) == []",
+      "assert flatten_once([[], [4]]) == [4]"
+    ]
+  },
+  {
+    "task_id": "SFT004",
+    "split": "train",
+    "prompt": "Implement word_frequency(text), returning a dictionary of case-insensitive whitespace-separated word counts.",
+    "entry_point": "word_frequency",
+    "solution": "def word_frequency(text):\n    counts = {}\n    for word in text.lower().split():\n        counts[word] = counts.get(word, 0) + 1\n    return counts",
+    "tests": [
+      "assert word_frequency('A a B') == {'a': 2, 'b': 1}",
+      "assert word_frequency('') == {}",
+      "assert word_frequency('one  two') == {'one': 1, 'two': 1}"
+    ]
+  },
+  {
+    "task_id": "SFT005",
+    "split": "train",
+    "prompt": "Implement chunk_list(items, size), dividing a list into consecutive chunks of positive size.",
+    "entry_point": "chunk_list",
+    "solution": "def chunk_list(items, size):\n    if size <= 0:\n        raise ValueError('size must be positive')\n    return [items[i:i + size] for i in range(0, len(items), size)]",
+    "tests": [
+      "assert chunk_list([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]",
+      "assert chunk_list([], 2) == []",
+      "assert chunk_list([1], 3) == [[1]]"
+    ]
+  },
+  {
+    "task_id": "SFT006",
+    "split": "train",
+    "prompt": "Implement intersection_unique(a, b), returning distinct common integers in ascending order.",
+    "entry_point": "intersection_unique",
+    "solution": "def intersection_unique(a, b):\n    return sorted(set(a).intersection(b))",
+    "tests": [
+      "assert intersection_unique([3, 2, 2, 1], [2, 3]) == [2, 3]",
+      "assert intersection_unique([], [1]) == []",
+      "assert intersection_unique([1], [2]) == []"
+    ]
+  },
+  {
+    "task_id": "SFT007",
+    "split": "train",
+    "prompt": "Implement running_sum(numbers), returning the cumulative sum at every list position.",
+    "entry_point": "running_sum",
+    "solution": "def running_sum(numbers):\n    result = []\n    total = 0\n    for number in numbers:\n        total += number\n        result.append(total)\n    return result",
+    "tests": [
+      "assert running_sum([1, 2, 3]) == [1, 3, 6]",
+      "assert running_sum([]) == []",
+      "assert running_sum([2, -3, 4]) == [2, -1, 3]"
+    ]
+  },
+  {
+    "task_id": "SFT008",
+    "split": "train",
+    "prompt": "Implement transpose_matrix(matrix) for rectangular matrices represented as lists of lists. Return a list of lists.",
+    "entry_point": "transpose_matrix",
+    "solution": "def transpose_matrix(matrix):\n    return [list(column) for column in zip(*matrix)]",
+    "tests": [
+      "assert transpose_matrix([[1, 2], [3, 4]]) == [[1, 3], [2, 4]]",
+      "assert transpose_matrix([]) == []",
+      "assert transpose_matrix([[1, 2, 3]]) == [[1], [2], [3]]"
+    ]
+  },
+  {
+    "task_id": "SFT009",
+    "split": "validation",
+    "prompt": "Implement count_digits(text), returning the number of ASCII digits in a string.",
+    "entry_point": "count_digits",
+    "solution": "def count_digits(text):\n    return sum(c in '0123456789' for c in text)",
+    "tests": [
+      "assert count_digits('a1b2c3') == 3",
+      "assert count_digits('abc') == 0",
+      "assert count_digits('') == 0"
+    ]
+  },
+  {
+    "task_id": "SFT010",
+    "split": "validation",
+    "prompt": "Implement partition_even_odd(numbers), returning a tuple of even and odd lists while preserving order.",
+    "entry_point": "partition_even_odd",
+    "solution": "def partition_even_odd(numbers):\n    even = []\n    odd = []\n    for number in numbers:\n        if number % 2 == 0:\n            even.append(number)\n        else:\n            odd.append(number)\n    return even, odd",
+    "tests": [
+      "assert partition_even_odd([1, 2, 3, 4]) == ([2, 4], [1, 3])",
+      "assert partition_even_odd([]) == ([], [])",
+      "assert partition_even_odd([-2, -1]) == ([-2], [-1])"
+    ]
+  }
+]
