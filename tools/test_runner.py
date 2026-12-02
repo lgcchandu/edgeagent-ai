@@ -1,10 +1,16 @@
-"""Functional correctness evaluation in restricted containers."""
+"""Structured execution-based correctness evaluation."""
 
 import ast
 
 from dataclasses import asdict, dataclass
 
-from tools.code_executor import DockerExecutor
+from tools.structured_oracle import (
+    StructuredOracle,
+)
+
+from benchmarks.oracle_cases import (
+    parse_oracle_case,
+)
 
 
 @dataclass
@@ -12,9 +18,9 @@ class TestCaseResult:
 
     test_index: int
     status: str
-    passed: bool
+    passed: bool | None
     duration_ms: float
-    error: str | None
+    error: str | None = None
 
 
 @dataclass
@@ -26,17 +32,22 @@ class CorrectnessResult:
     test_pass_rate: float | None
     task_success: bool | None
     evaluation_complete: bool
-    test_results: list[TestCaseResult]
+    test_results: list
 
     def to_dict(self):
+
         return asdict(self)
 
 
 class TestRunner:
 
-    def __init__(self, executor: DockerExecutor):
+    def __init__(self, executor):
 
         self.executor = executor
+
+        self.oracle = StructuredOracle(
+            executor
+        )
 
     @staticmethod
     def validate_test(test):
@@ -45,98 +56,144 @@ class TestRunner:
 
         if (
             len(tree.body) != 1
-            or not isinstance(tree.body[0], ast.Assert)
+            or not isinstance(
+                tree.body[0],
+                ast.Assert,
+            )
         ):
 
             raise ValueError(
-                "Each benchmark test must be one assertion."
+                "Expected exactly one assertion."
             )
+
+        return True
+
+    @staticmethod
+    def infer_entry_point(test):
+
+        tree = ast.parse(test)
+
+        assertion = tree.body[0]
+
+        if not isinstance(
+            assertion,
+            ast.Assert,
+        ):
+
+            raise ValueError(
+                "Expected an assertion."
+            )
+
+        comparison = assertion.test
+
+        if (
+            not isinstance(
+                comparison,
+                ast.Compare,
+            )
+            or not isinstance(
+                comparison.left,
+                ast.Call,
+            )
+            or not isinstance(
+                comparison.left.func,
+                ast.Name,
+            )
+        ):
+
+            raise ValueError(
+                "Unsupported assertion format."
+            )
+
+        return comparison.left.func.id
 
     def run(self, code, tests):
 
-        if not isinstance(code, str):
-            raise TypeError("Code must be text.")
+        tests = tuple(tests)
 
-        if not tests:
-            raise ValueError("No benchmark tests supplied.")
+        if not 1 <= len(tests) <= 100:
 
-        if len(tests) > 100:
-            raise ValueError("Too many benchmark tests.")
+            raise ValueError(
+                "Invalid number of tests."
+            )
+
+        cases = []
+
+        entry_points = set()
 
         for test in tests:
+
             self.validate_test(test)
+
+            entry_point = (
+                self.infer_entry_point(test)
+            )
+
+            entry_points.add(entry_point)
+
+            cases.append(
+                parse_oracle_case(
+                    test,
+                    entry_point,
+                )
+            )
+
+        if len(entry_points) != 1:
+
+            raise ValueError(
+                "Tests must target one entry point."
+            )
+
+        entry_point = next(
+            iter(entry_points)
+        )
 
         results = []
 
-        infrastructure_failure = False
+        for index, case in enumerate(cases):
 
-        for index, test in enumerate(
-            tests,
-            start=1,
-        ):
-
-            program = (
-                code
-                + "\n\n"
-                + test
-                + "\n"
+            outcome = self.oracle.evaluate(
+                code,
+                entry_point,
+                case,
             )
-
-            execution = self.executor.execute(program)
-
-            if execution.status in {
-                "unavailable",
-                "infrastructure_error",
-            }:
-
-                infrastructure_failure = True
-
-            passed = (
-                execution.status == "completed"
-                and execution.return_code == 0
-            )
-
-            error = None
-
-            if not passed:
-
-                error = (
-                    execution.stderr[-500:]
-                    or execution.status
-                )
 
             results.append(
                 TestCaseResult(
                     test_index=index,
-                    status=execution.status,
-                    passed=passed,
-                    duration_ms=execution.duration_ms,
-                    error=error,
+                    status=outcome.status,
+                    passed=outcome.passed,
+                    duration_ms=outcome.duration_ms,
+                    error=outcome.error,
                 )
             )
 
-        total = len(results)
-
-        passed = sum(
-            item.passed
-            for item in results
+        complete = all(
+            result.passed is not None
+            for result in results
         )
 
-        complete = not infrastructure_failure
+        passed = sum(
+            result.passed is True
+            for result in results
+        )
+
+        failed = sum(
+            result.passed is False
+            for result in results
+        )
 
         return CorrectnessResult(
-            total_tests=total,
+            total_tests=len(tests),
             passed_tests=passed,
-            failed_tests=total - passed,
+            failed_tests=failed,
             test_pass_rate=(
-                passed / total
-                if complete
-                else None
+                passed / len(tests)
+                if complete else None
             ),
             task_success=(
-                passed == total
-                if complete
-                else None
+                passed == len(tests)
+                if complete else None
             ),
             evaluation_complete=complete,
             test_results=results,
