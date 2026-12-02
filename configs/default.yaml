@@ -37,9 +37,8 @@ memory:
 
 tools:
   allowed:
-    - execute_python
-    - run_tests
-    - profile_code
+    - validate_python
+    - analyze_python
 
 execution:
   backend: docker
