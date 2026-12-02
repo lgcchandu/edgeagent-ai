@@ -1,0 +1,122 @@
+name: EdgeAgent AI - Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Automated Research Infrastructure Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install "torch>=2.4,<3" \
+            --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Record environment
+        run: |
+          mkdir -p ci_reports
+          python --version
+          python -m pip freeze > ci_reports/dependencies.txt
+          docker --version
+
+      - name: Compile Python source
+        run: |
+          python -m compileall -q \
+            agents \
+            benchmarks \
+            configs \
+            models \
+            tools \
+            evaluation \
+            training \
+            edge \
+            robustness \
+            tests
+
+      - name: Build restricted Docker sandbox
+        run: |
+          docker build \
+            -t edgeagent-sandbox:0.1 .
+
+      - name: Verify Docker sandbox
+        run: |
+          docker image inspect edgeagent-sandbox:0.1
+          printf 'print("sandbox_ready")\n' | \
+            docker run --rm -i \
+              --network=none \
+              --read-only \
+              --cap-drop=ALL \
+              --security-opt=no-new-privileges:true \
+              edgeagent-sandbox:0.1
+
+      - name: Run automated tests
+        run: |
+          python -m pytest tests/ \
+            -v \
+            --tb=short \
+            --junitxml=ci_reports/pytest.xml \
+            --cov=agents \
+            --cov=benchmarks \
+            --cov=models \
+            --cov=tools \
+            --cov=evaluation \
+            --cov=training \
+            --cov=edge \
+            --cov=robustness \
+            --cov-report=term-missing \
+            --cov-report=xml:ci_reports/coverage.xml
+
+      - name: Run deterministic robustness diagnostics
+        if: ${{ !cancelled() }}
+        run: |
+          python -m evaluation.run_robustness \
+            --output-dir ci_reports/robustness
+
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeagent-ci-reports
+          path: ci_reports/
+          retention-days: 14
+          if-no-files-found: warn
