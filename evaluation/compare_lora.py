@@ -20,7 +20,7 @@ from evaluation.metrics import (
 )
 from models.code_extractor import extract_python_code
 from models.llm_engine import LLMEngine, set_random_seed
-from tools.docker_executor import DockerExecutor
+from tools.code_executor import DockerExecutor
 from tools.test_runner import TestRunner
 from training.sft_dataset import (
     DEFAULT_SFT_DATASET,
