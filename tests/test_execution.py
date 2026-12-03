@@ -102,12 +102,17 @@ def test_correctness_aggregation(monkeypatch):
 
     executor = DockerExecutor()
 
+    simulated_outputs = iter([
+        '{"result": 3}',
+        '{"result": 0}',
+    ])
+
     def simulated_execution(code):
 
         return ExecutionResult(
             status="completed",
             return_code=0,
-            stdout="",
+            stdout=next(simulated_outputs),
             stderr="",
             duration_ms=10.0,
             timed_out=False,
@@ -130,7 +135,10 @@ def test_correctness_aggregation(monkeypatch):
         ],
     )
 
+    assert result.total_tests == 2
     assert result.passed_tests == 2
+    assert result.failed_tests == 0
+    assert result.evaluation_complete is True
     assert result.task_success is True
     assert result.test_pass_rate == 1.0
 
