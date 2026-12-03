@@ -1,0 +1,328 @@
+name: EdgeAgent AI - LoRA Research
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edgeagent-lora-research
+  cancel-in-progress: false
+
+jobs:
+
+  lora-training:
+
+    name: CPU LoRA Fine-Tuning Pilot
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 90
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-training.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install CPU PyTorch
+        run: |
+          pip install "torch>=2.4,<3" \
+            --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install LoRA dependencies
+        run: |
+          pip install -r requirements.txt
+
+          pip install \
+            "peft>=0.13,<1" \
+            "sentencepiece>=0.2,<1"
+
+          pip check
+
+      - name: Verify training imports
+        run: |
+          python - <<'PY'
+          import torch
+          import transformers
+          import peft
+          import accelerate
+          import datasets
+
+          from transformers import Trainer
+          from training.lora_model import load_lora_model
+          from training.train_lora import main
+
+          print("PyTorch:", torch.__version__)
+          print("Transformers:", transformers.__version__)
+          print("PEFT:", peft.__version__)
+          print("Accelerate:", accelerate.__version__)
+          print("Datasets:", datasets.__version__)
+          print("CUDA available:", torch.cuda.is_available())
+
+          assert not torch.cuda.is_available()
+
+          print("Training imports verified.")
+          PY
+
+      - name: Record experimental environment
+        run: |
+          mkdir -p results/environment
+
+          python --version > results/environment/python.txt
+          pip freeze > results/environment/dependencies.txt
+          lscpu > results/environment/cpu.txt
+          free -m > results/environment/memory.txt
+          git rev-parse HEAD > results/environment/commit.txt
+
+      - name: Freeze LoRA experimental configuration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          config = yaml.safe_load(
+              Path("configs/default.yaml").read_text(
+                  encoding="utf-8"
+              )
+          )
+
+          config["model"]["revision"] = (
+              "ea3f2471cf1b1f0db85067f1ef93848e38e88c25"
+          )
+
+          config["model"]["device"] = "cpu"
+          config["model"]["dtype"] = "float32"
+
+          config["generation"]["do_sample"] = False
+
+          config["training"]["enabled"] = True
+          config["training"]["method"] = "lora"
+          config["training"]["epochs"] = 1
+          config["training"]["batch_size"] = 1
+          config["training"]["gradient_accumulation_steps"] = 8
+
+          config["training"]["learning_rate"] = 0.0002
+          config["training"]["max_sequence_length"] = 1024
+
+          config["training"]["lora"]["rank"] = 8
+          config["training"]["lora"]["alpha"] = 16
+          config["training"]["lora"]["dropout"] = 0.05
+
+          output = Path(
+              "results/environment/lora_config.yaml"
+          )
+
+          output.write_text(
+              yaml.safe_dump(
+                  config,
+                  sort_keys=False
+              ),
+              encoding="utf-8"
+          )
+
+          print(output.read_text())
+          PY
+
+      - name: Build restricted Docker sandbox
+        run: |
+          docker build \
+            -t edgeagent-sandbox:0.1 .
+
+      - name: Run automated regression tests
+        run: |
+          python -m pytest tests -q
+
+      - name: Audit SFT dataset
+        run: |
+          python - <<'PY'
+          import json
+
+          from pathlib import Path
+
+          from training.sft_dataset import load_sft_tasks
+          from benchmarks.oracle_cases import parse_oracle_case
+
+          train = load_sft_tasks(split="train")
+          validation = load_sft_tasks(split="validation")
+
+          train_ids = {
+              task["task_id"] for task in train
+          }
+
+          validation_ids = {
+              task["task_id"] for task in validation
+          }
+
+          assert not train_ids.intersection(validation_ids)
+
+          assert len(train) == 8
+          assert len(validation) == 2
+
+          assertion_count = 0
+
+          for task in train + validation:
+
+              for assertion in task["tests"]:
+
+                  parse_oracle_case(
+                      assertion,
+                      task["entry_point"]
+                  )
+
+                  assertion_count += 1
+
+          report = {
+              "training_examples": len(train),
+              "validation_examples": len(validation),
+              "training_task_ids": sorted(train_ids),
+              "validation_task_ids": sorted(validation_ids),
+              "parsed_assertions": assertion_count,
+              "exact_id_overlap": False,
+              "semantic_overlap_verified": False,
+              "reference_execution_verified": False
+          }
+
+          Path("results/sft_dataset_audit.json").write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Execute actual LoRA fine-tuning
+        run: |
+          python -m training.train_lora \
+            --config results/environment/lora_config.yaml \
+            --dataset benchmarks/sft_tasks.json \
+            --output-dir checkpoints/lora_pilot \
+            --max-steps 1 \
+            --enable-training
+
+      - name: Verify training results and adapter weights
+        run: |
+          python - <<'PY'
+          import json
+          import math
+
+          from pathlib import Path
+          from safetensors.torch import load_file
+
+          output = Path("checkpoints/lora_pilot")
+
+          metadata = json.loads(
+              (output / "training_metadata.json").read_text()
+          )
+
+          assert metadata["optimizer_steps"] == 1
+
+          statistics = metadata["parameter_statistics"]
+
+          assert statistics["trainable_parameters"] > 0
+          assert statistics["frozen_parameters"] > 0
+
+          before = metadata["validation_before"]["eval_loss"]
+          after = metadata["validation_after"]["eval_loss"]
+
+          assert math.isfinite(before)
+          assert math.isfinite(after)
+
+          training_loss = metadata["training_metrics"]["train_loss"]
+
+          assert math.isfinite(training_loss)
+
+          adapter = output / "adapter"
+
+          assert (adapter / "adapter_config.json").is_file()
+
+          weights_path = adapter / "adapter_model.safetensors"
+
+          assert weights_path.is_file()
+
+          weights = load_file(str(weights_path))
+
+          b_weights = {
+              name: tensor
+              for name, tensor in weights.items()
+              if "lora_B" in name
+          }
+
+          assert b_weights, "No LoRA B matrices found."
+
+          assert all(
+              tensor.isfinite().all().item()
+              for tensor in weights.values()
+          )
+
+          nonzero_b = sum(
+              tensor.count_nonzero().item()
+              for tensor in b_weights.values()
+          )
+
+          assert nonzero_b > 0, "No nonzero LoRA B weights."
+
+          reference_results = metadata["reference_validation"]
+
+          assert len(reference_results) == 10
+
+          assert all(
+              item["correctness"]["evaluation_complete"]
+              and item["correctness"]["task_success"]
+              for item in reference_results
+          )
+
+          report = {
+              "training_completed": True,
+              "optimizer_steps": metadata["optimizer_steps"],
+              "training_loss": training_loss,
+              "validation_loss_before": before,
+              "validation_loss_after": after,
+              "validation_loss_change": after - before,
+              "training_seconds": metadata["training_seconds"],
+              "parameter_statistics": statistics,
+              "reference_solutions_passed": len(reference_results),
+              "adapter_weight_bytes": weights_path.stat().st_size,
+              "lora_b_tensor_count": len(b_weights),
+              "nonzero_lora_b_elements": nonzero_b,
+              "adapter_weights_finite": True,
+              "functional_improvement_verified": False
+          }
+
+          Path("results/lora_verification.json").write_text(
+              json.dumps(report, indent=2, allow_nan=False),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload LoRA research artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeagent-lora-pilot
+          path: |
+            results/
+            checkpoints/lora_pilot/
+          retention-days: 30
+          if-no-files-found: error
