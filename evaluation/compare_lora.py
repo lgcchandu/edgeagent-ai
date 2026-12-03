@@ -257,33 +257,33 @@ def safe_evaluate(
             max_new_tokens,
         )
 
-        except Exception as exc:
-            print(
-                f"Evaluation error: {task['task_id']} "
-                f"({condition}): {type(exc).__name__}: {exc}",
-                flush=True,
-            )
+    except Exception as exc:
+        print(
+            f"Evaluation error: {task['task_id']} "
+            f"({condition}): {type(exc).__name__}: {exc}",
+            flush=True,
+        )
 
-            return {
-                "task_id": task["task_id"],
-                "source": task["source"],
-                "condition": condition,
-                "seed": seed,
-                "final_scoring_performed": False,
-                "evaluation_complete": False,
-                "task_success": None,
-                "test_pass_rate": None,
-                "error": f"{type(exc).__name__}: {exc}",
-                "end_to_end_latency_ms": None,
-                "inference_latency_ms": None,
+        return {
+            "task_id": task["task_id"],
+            "source": task["source"],
+            "condition": condition,
+            "seed": seed,
+            "final_scoring_performed": False,
+            "evaluation_complete": False,
+            "task_success": None,
+            "test_pass_rate": None,
+            "error": f"{type(exc).__name__}: {exc}",
+            "end_to_end_latency_ms": None,
+            "inference_latency_ms": None,
+            "generated_tokens": None,
+            "tokens_per_second": None,
+            "memory_before_mb": None,
+            "memory_after_mb": None,
+            "budget": {
+                "model_calls": None,
+                "tool_calls": None,
                 "generated_tokens": None,
-                "tokens_per_second": None,
-                "memory_before_mb": None,
-                "memory_after_mb": None,
-                "budget": {
-                "model_calls": 0,
-                "tool_calls": 0,
-                "generated_tokens": 0,
             },
             "final_scoring": {
                 "evaluation_complete": False,
