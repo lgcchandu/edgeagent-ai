@@ -1,3 +1,4 @@
+
 """Blind LLM-based assessment of generated implementations."""
 
 import json
@@ -21,12 +22,45 @@ class JudgeResult:
         return asdict(self)
 
 
+def reject_duplicate_keys(pairs):
+
+    result = {}
+
+    for key, value in pairs:
+
+        if key in result:
+
+            raise ValueError(
+                f"Duplicate JSON key: {key}"
+            )
+
+        result[key] = value
+
+    return result
+
+
+def reject_json_constant(value):
+
+    raise ValueError(
+        f"Invalid JSON constant: {value}"
+    )
+
+
 def parse_judgment(response):
+
+    if not isinstance(response, str):
+
+        raise ValueError(
+            "Judgment must be a string."
+        )
 
     text = response.strip()
 
     if len(text.encode("utf-8")) > 16384:
-        raise ValueError("Judgment exceeds size limit.")
+
+        raise ValueError(
+            "Judgment exceeds size limit."
+        )
 
     fenced = re.fullmatch(
         r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n?```",
@@ -35,9 +69,14 @@ def parse_judgment(response):
     )
 
     if fenced:
+
         text = fenced.group(1).strip()
 
-    data = json.loads(text)
+    data = json.loads(
+        text,
+        object_pairs_hook=reject_duplicate_keys,
+        parse_constant=reject_json_constant,
+    )
 
     required = {
         "correctness",
@@ -48,10 +87,16 @@ def parse_judgment(response):
     }
 
     if not isinstance(data, dict):
-        raise ValueError("Expected JSON object.")
+
+        raise ValueError(
+            "Expected JSON object."
+        )
 
     if set(data) != required:
-        raise ValueError("Invalid judgment fields.")
+
+        raise ValueError(
+            "Invalid judgment fields."
+        )
 
     for field in [
         "correctness",
@@ -82,7 +127,9 @@ def parse_judgment(response):
         or len(explanation) > 1500
     ):
 
-        raise ValueError("Invalid explanation.")
+        raise ValueError(
+            "Invalid explanation."
+        )
 
     return JudgeResult(**data)
 
@@ -120,19 +167,31 @@ class LLMJudge:
             ensure_ascii=False,
         )
 
-        generation = self.engine.generate(
-            messages=[
-                {
-                    "role": "system",
-                    "content": self.SYSTEM_PROMPT,
-                },
-                {
-                    "role": "user",
-                    "content": prompt,
-                },
-            ],
-            max_new_tokens=384,
-        )
+        try:
+
+            generation = self.engine.generate(
+                messages=[
+                    {
+                        "role": "system",
+                        "content": self.SYSTEM_PROMPT,
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    },
+                ],
+                max_new_tokens=384,
+            )
+
+        except Exception as error:
+
+            return {
+                "valid": False,
+                "judgment": None,
+                "status": "generation_error",
+                "error": str(error)[:1000],
+                "generation": None,
+            }
 
         try:
 
@@ -143,6 +202,7 @@ class LLMJudge:
             return {
                 "valid": True,
                 "judgment": judgment.to_dict(),
+                "status": "valid_judgment",
                 "generation": generation.to_dict(),
             }
 
@@ -155,44 +215,137 @@ class LLMJudge:
             return {
                 "valid": False,
                 "judgment": None,
+                "status": "invalid_judgment",
                 "error": str(error)[:500],
                 "generation": generation.to_dict(),
             }
 
 
+def safe_ratio(numerator, denominator):
+
+    if denominator == 0:
+
+        return None
+
+    return numerator / denominator
+
+
 def judge_agreement(records):
 
     tp = fp = tn = fn = 0
+
     excluded = 0
+
+    missing_judgments = 0
+    invalid_judgments = 0
+    generation_errors = 0
+    valid_judgments = 0
+    incomplete_execution = 0
+    completed_execution = 0
+
+    correctness_scores = []
+    efficiency_scores = []
+    readability_scores = []
 
     for record in records:
 
         actual = final_outcome(record)
 
-        result = record.get("judge") or {}
+        result = record.get("judge")
 
-        if actual is None or not result.get("valid"):
+        if actual is None:
+
+            incomplete_execution += 1
+
+        else:
+
+            completed_execution += 1
+
+        if not result:
+
+            missing_judgments += 1
 
             excluded += 1
+
             continue
 
-        predicted = result[
-            "judgment"
-        ]["predicted_pass"]
+        if not result.get("valid"):
+
+            invalid_judgments += 1
+
+            if result.get("status") == "generation_error":
+
+                generation_errors += 1
+
+            excluded += 1
+
+            continue
+
+        valid_judgments += 1
+
+        judgment = result["judgment"]
+
+        correctness_scores.append(
+            judgment["correctness"]
+        )
+
+        efficiency_scores.append(
+            judgment["efficiency"]
+        )
+
+        readability_scores.append(
+            judgment["readability"]
+        )
+
+        if actual is None:
+
+            excluded += 1
+
+            continue
+
+        predicted = judgment["predicted_pass"]
 
         if predicted and actual:
+
             tp += 1
+
         elif predicted and not actual:
+
             fp += 1
+
         elif not predicted and not actual:
+
             tn += 1
+
         else:
+
             fn += 1
 
     total = tp + fp + tn + fn
 
-    agreement = (
-        (tp + tn) / total if total else None
+    agreement = safe_ratio(
+        tp + tn,
+        total,
+    )
+
+    precision = safe_ratio(
+        tp,
+        tp + fp,
+    )
+
+    recall = safe_ratio(
+        tp,
+        tp + fn,
+    )
+
+    specificity = safe_ratio(
+        tn,
+        tn + fp,
+    )
+
+    f1 = safe_ratio(
+        2 * tp,
+        2 * tp + fp + fn,
     )
 
     kappa = None
@@ -210,22 +363,64 @@ def judge_agreement(records):
                 agreement - expected
             ) / (1 - expected)
 
+    def mean(values):
+
+        return (
+            sum(values) / len(values)
+            if values else None
+        )
+
     return {
+        "total_records": len(records),
         "evaluated_tasks": total,
         "excluded_tasks": excluded,
+        "valid_judgments": valid_judgments,
+        "invalid_judgments": invalid_judgments,
+        "missing_judgments": missing_judgments,
+        "generation_errors": generation_errors,
+        "completed_execution": completed_execution,
+        "incomplete_execution": incomplete_execution,
+        "judgment_coverage": safe_ratio(
+            valid_judgments,
+            len(records),
+        ),
+        "agreement_coverage": safe_ratio(
+            total,
+            len(records),
+        ),
+        "execution_conditioned_coverage": safe_ratio(
+            total,
+            completed_execution,
+        ),
         "true_positive": tp,
         "false_positive": fp,
         "true_negative": tn,
         "false_negative": fn,
+        "actual_positive": tp + fn,
+        "actual_negative": tn + fp,
+        "predicted_positive": tp + fp,
+        "predicted_negative": tn + fn,
         "agreement": agreement,
-        "precision": (
-            tp / (tp + fp) if tp + fp else None
+        "precision": precision,
+        "recall": recall,
+        "specificity": specificity,
+        "f1_score": f1,
+        "false_acceptance_rate": safe_ratio(
+            fp,
+            fp + tn,
         ),
-        "recall": (
-            tp / (tp + fn) if tp + fn else None
-        ),
-        "false_acceptance_rate": (
-            fp / (fp + tn) if fp + tn else None
+        "false_rejection_rate": safe_ratio(
+            fn,
+            fn + tp,
         ),
         "cohens_kappa": kappa,
+        "mean_correctness_score": mean(
+            correctness_scores
+        ),
+        "mean_efficiency_score": mean(
+            efficiency_scores
+        ),
+        "mean_readability_score": mean(
+            readability_scores
+        ),
     }
