@@ -1,0 +1,133 @@
+name: EdgeAgent AI - Research Experiments
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edgeagent-research
+  cancel-in-progress: false
+
+jobs:
+  inference-pilot:
+    name: LLM Inference and Agent Research Pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install "torch>=2.4,<3" \
+            --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install research dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Record experimental environment
+        run: |
+          mkdir -p results/environment
+          python --version > results/environment/python.txt
+          python -m pip freeze > results/environment/dependencies.txt
+          lscpu > results/environment/cpu.txt
+          free -m > results/environment/memory.txt
+          git rev-parse HEAD > results/environment/commit.txt
+
+      - name: Build restricted execution sandbox
+        run: |
+          docker build -t edgeagent-sandbox:0.1 .
+
+      - name: Actual LLM inference smoke test
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from models.llm_engine import LLMEngine
+
+          engine = LLMEngine()
+          engine.load()
+
+          messages = [
+              {
+                  "role": "system",
+                  "content": "Return only valid Python code."
+              },
+              {
+                  "role": "user",
+                  "content": (
+                      "Implement a Python function named square "
+                      "that returns the square of its input."
+                  )
+              }
+          ]
+
+          generation = engine.generate(
+              messages,
+              max_new_tokens=128,
+          )
+
+          if not generation.text.strip():
+              raise RuntimeError("Model returned empty output.")
+
+          report = {
+              "model_information": engine.get_model_info(),
+              "generation": generation.to_dict(),
+              "correctness_verified": False,
+          }
+
+          output = Path("results/llm_smoke_test.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+
+          output.write_text(
+              json.dumps(report, indent=2, allow_nan=False),
+              encoding="utf-8",
+          )
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Compare baseline and reflection agents
+        run: |
+          python -m evaluation.compare_agents \
+            --split development \
+            --max-tasks 5 \
+            --variants B0 B1 B2 \
+            --output-dir results/research_pilot
+
+      - name: Display research summary
+        run: |
+          cat results/research_pilot/summary.json
+          cat results/research_pilot/paired_comparisons.json
+
+      - name: Upload research results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeagent-research-pilot
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
