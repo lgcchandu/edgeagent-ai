@@ -1,0 +1,353 @@
+
+name: EdgeAgent AI - GRPO Feasibility
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edgeagent-grpo-research
+  cancel-in-progress: false
+
+jobs:
+  grpo-diagnostic:
+
+    name: CPU GRPO Rollout Diagnostics
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 60
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+
+          python -m pip install "torch>=2.4,<3" \
+            --index-url https://download.pytorch.org/whl/cpu
+
+          python -m pip install -r requirements.txt
+
+          python -m pip check
+
+      - name: Verify research dependencies
+        run: |
+          python - <<'PY'
+          import torch
+          import transformers
+
+          from models.llm_engine import LLMEngine
+          from tools.code_executor import DockerExecutor
+          from tools.test_runner import TestRunner
+
+          from training.grpo_feasibility import (
+              load_post_training_config,
+              generate_group,
+              evaluate_candidate,
+          )
+
+          from training.group_advantage import (
+              compute_group_advantages,
+          )
+
+          from training.rollout_analysis import (
+              analyze_rollout_group,
+              summarize_groups,
+          )
+
+          print("PyTorch:", torch.__version__)
+          print("Transformers:", transformers.__version__)
+
+          assert not torch.cuda.is_available()
+
+          equal = compute_group_advantages([1.0, 1.0])
+          assert equal["informative_group"] is False
+          assert equal["advantages"] == [0.0, 0.0]
+
+          mixed = compute_group_advantages([0.0, 1.0])
+          assert mixed["informative_group"] is True
+
+          assert abs(sum(mixed["advantages"])) < 1e-6
+
+          print("Research dependency checks passed.")
+          PY
+
+      - name: Record execution environment
+        run: |
+          mkdir -p results/environment
+
+          python --version > results/environment/python.txt
+          python -m pip freeze > results/environment/dependencies.txt
+
+          lscpu > results/environment/cpu.txt
+          free -m > results/environment/memory.txt
+
+          git rev-parse HEAD > results/environment/commit.txt
+
+      - name: Prepare reproducible GRPO configuration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          from training.grpo_feasibility import (
+              load_post_training_config,
+          )
+
+          config = yaml.safe_load(
+              Path("configs/default.yaml").read_text()
+          )
+
+          config["model"]["revision"] = (
+              "ea3f2471cf1b1f0db85067f1ef93848e38e88c25"
+          )
+
+          config["model"]["device"] = "cpu"
+          config["model"]["dtype"] = "float32"
+
+          config["generation"]["do_sample"] = True
+          config["generation"]["temperature"] = 0.8
+          config["generation"]["top_p"] = 0.95
+
+          settings = load_post_training_config(
+              "configs/post_training.yaml"
+          )
+
+          assert settings["experiment"]["mode"] == "diagnostic_only"
+          assert settings["rollout"]["num_generations"] == 4
+          assert settings["rollout"]["max_training_tasks"] == 3
+          assert settings["rollout"]["max_new_tokens"] == 256
+
+          assert settings["grpo"]["enabled"] is False
+          assert settings["dpo"]["enabled"] is False
+
+          output = Path("results/environment")
+
+          (output / "grpo_config.yaml").write_text(
+              yaml.safe_dump(config, sort_keys=False)
+          )
+
+          (output / "post_training_config.yaml").write_text(
+              yaml.safe_dump(settings, sort_keys=False)
+          )
+
+          print("Diagnostic configuration verified.")
+          PY
+
+      - name: Build restricted Docker sandbox
+        run: |
+          docker build -t edgeagent-sandbox:0.1 .
+
+      - name: Run automated regression tests
+        run: |
+          python -m pytest tests -q \
+            --junitxml=results/pytest-report.xml
+
+      - name: Verify training dataset
+        run: |
+          python - <<'PY'
+          from benchmarks.oracle_cases import parse_oracle_case
+
+          from training.sft_dataset import (
+              DEFAULT_SFT_DATASET,
+              load_sft_tasks,
+          )
+
+          from tools.code_executor import DockerExecutor
+          from tools.test_runner import TestRunner
+          from configs import load_config
+
+          config = load_config(
+              "results/environment/grpo_config.yaml"
+          )
+
+          executor = DockerExecutor.from_config(config)
+
+          assert executor.available()
+
+          runner = TestRunner(executor)
+
+          train = load_sft_tasks(
+              DEFAULT_SFT_DATASET,
+              split="train",
+          )
+
+          validation = load_sft_tasks(
+              DEFAULT_SFT_DATASET,
+              split="validation",
+          )
+
+          assert len(train) == 8
+          assert len(validation) == 2
+
+          train_ids = {task["task_id"] for task in train}
+          validation_ids = {
+              task["task_id"] for task in validation
+          }
+
+          assert train_ids.isdisjoint(validation_ids)
+
+          for task in train[:3]:
+
+              for assertion in task["tests"]:
+                  parse_oracle_case(
+                      assertion,
+                      task["entry_point"],
+                  )
+
+              result = runner.run(
+                  task["solution"],
+                  tuple(task["tests"]),
+              )
+
+              assert result.evaluation_complete
+              assert result.task_success is True
+
+              print(
+                  task["task_id"],
+                  "reference solution passed"
+              )
+
+          print("Training dataset checks passed.")
+          PY
+
+      - name: Run GRPO rollout diagnostic experiment
+        run: |
+          python -m training.grpo_feasibility \
+            --config results/environment/grpo_config.yaml \
+            --post-training-config results/environment/post_training_config.yaml \
+            --dataset benchmarks/sft_tasks.json \
+            --output-dir results/post_training
+
+      - name: Validate diagnostic results
+        run: |
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          path = Path(
+              "results/post_training/grpo_feasibility.json"
+          )
+
+          result = json.loads(path.read_text())
+
+          assert result["model_weights_updated"] is False
+          assert result["optimizer_steps"] == 0
+          assert result["reward_integrity_verified"] is False
+
+          model = result["model_information"]
+
+          assert model["device"] == "cpu"
+          assert model["dtype"] == "torch.float32"
+
+          assert (
+              model["resolved_revision"]
+              == "ea3f2471cf1b1f0db85067f1ef93848e38e88c25"
+          )
+
+          groups = result["groups"]
+
+          assert len(groups) == 3
+
+          total_candidates = 0
+          available_rewards = 0
+          missing_rewards = 0
+
+          for group in groups:
+
+              candidates = group["candidates"]
+
+              assert len(candidates) == 4
+
+              assert (
+                  group["analysis"]["eligible_for_policy_update"]
+                  is False
+              )
+
+              assert (
+                  group["analysis"]["verified_reward_count"] == 0
+              )
+
+              for candidate in candidates:
+
+                  assert candidate["split"] == "train"
+
+                  assert candidate["eligible_for_training"] is False
+                  assert candidate["integrity_verified"] is False
+                  assert candidate["reward"] is None
+
+                  reward = candidate["diagnostic_reward"]
+
+                  if reward is None:
+                      missing_rewards += 1
+                  else:
+                      assert math.isfinite(reward)
+                      available_rewards += 1
+
+                  total_candidates += 1
+
+          assert total_candidates == 12
+
+          summary = result["summary"]
+
+          assert summary["total_groups"] == 3
+          assert summary["total_candidates"] == 12
+          assert summary["eligible_policy_update_groups"] == 0
+
+          verification = {
+              "diagnostic_experiment_completed": True,
+              "total_groups": len(groups),
+              "total_candidates": total_candidates,
+              "available_diagnostic_rewards": available_rewards,
+              "missing_diagnostic_rewards": missing_rewards,
+              "model_weights_updated": False,
+              "optimizer_steps": 0,
+              "verified_training_rewards": 0,
+              "eligible_policy_update_groups": 0,
+              "reserved_test_used": False,
+              "actual_grpo_training_performed": False,
+              "summary": summary,
+          }
+
+          Path(
+              "results/post_training/grpo_verification.json"
+          ).write_text(
+              json.dumps(
+                  verification,
+                  indent=2,
+                  allow_nan=False,
+              )
+          )
+
+          print(json.dumps(verification, indent=2))
+          PY
+
+      - name: Upload GRPO research results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeagent-grpo-feasibility
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
