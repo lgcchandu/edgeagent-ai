@@ -1,0 +1,436 @@
+
+name: EdgeAgent AI - LoRA Evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: "Successful LoRA training workflow run ID"
+        required: true
+        default: "47014721431"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: edgeagent-lora-evaluation
+  cancel-in-progress: false
+
+jobs:
+  lora-evaluation:
+    name: Base versus LoRA Functional Evaluation
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 60
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-training.txt
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+
+          python -m pip install \
+            "torch>=2.4,<3" \
+            --index-url https://download.pytorch.org/whl/cpu
+
+          python -m pip install -r requirements.txt
+
+          python -m pip install \
+            "peft>=0.13,<1" \
+            "sentencepiece>=0.2,<1"
+
+          python -m pip check
+
+      - name: Verify research dependencies
+        run: |
+          python - <<'PY'
+          import torch
+          import transformers
+          import peft
+          import accelerate
+          import datasets
+
+          from evaluation.compare_lora import main
+          from models.llm_engine import LLMEngine
+
+          print("PyTorch:", torch.__version__)
+          print("Transformers:", transformers.__version__)
+          print("PEFT:", peft.__version__)
+          print("Accelerate:", accelerate.__version__)
+          print("Datasets:", datasets.__version__)
+
+          assert not torch.cuda.is_available()
+
+          print("CPU research environment verified.")
+          PY
+
+      - name: Download trained LoRA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: edgeagent-lora-pilot
+          path: downloaded_lora
+          run-id: ${{ inputs.training_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+
+      - name: Inspect downloaded artifact
+        run: |
+          find downloaded_lora -type f | sort
+
+      - name: Validate adapter and prepare configuration
+        env:
+          TRAINING_RUN_ID: ${{ inputs.training_run_id }}
+        run: |
+          mkdir -p results/environment
+
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+
+          from pathlib import Path
+
+          import torch
+          import yaml
+
+          from safetensors.torch import load_file
+
+          root = Path("downloaded_lora")
+
+          metadata_files = list(
+              root.rglob("training_metadata.json")
+          )
+
+          weight_files = list(
+              root.rglob("adapter_model.safetensors")
+          )
+
+          assert len(metadata_files) == 1, metadata_files
+          assert len(weight_files) == 1, weight_files
+
+          metadata_path = metadata_files[0]
+          weights_path = weight_files[0]
+          adapter_path = weights_path.parent
+
+          assert (
+              adapter_path / "adapter_config.json"
+          ).is_file()
+
+          metadata = json.loads(
+              metadata_path.read_text(encoding="utf-8")
+          )
+
+          assert metadata["optimizer_steps"] >= 1
+
+          assert metadata["base_model"] == (
+              "Qwen/Qwen2.5-Coder-0.5B-Instruct"
+          )
+
+          assert metadata["model_revision"] == (
+              "ea3f2471cf1b1f0db85067f1ef93848e38e88c25"
+          )
+
+          tensors = load_file(
+              str(weights_path),
+              device="cpu",
+          )
+
+          assert tensors
+
+          assert all(
+              torch.isfinite(tensor).all().item()
+              for tensor in tensors.values()
+          )
+
+          lora_b = [
+              tensor
+              for name, tensor in tensors.items()
+              if "lora_B" in name
+          ]
+
+          assert lora_b
+
+          nonzero_elements = sum(
+              torch.count_nonzero(tensor).item()
+              for tensor in lora_b
+          )
+
+          assert nonzero_elements > 0
+
+          adapter_hash = hashlib.sha256(
+              weights_path.read_bytes()
+          ).hexdigest()
+
+          config = yaml.safe_load(
+              Path("configs/default.yaml").read_text()
+          )
+
+          config["model"]["name"] = metadata["base_model"]
+          config["model"]["revision"] = metadata["model_revision"]
+          config["model"]["device"] = "cpu"
+          config["model"]["dtype"] = "float32"
+
+          config["generation"]["do_sample"] = False
+          config["generation"]["max_new_tokens"] = 512
+
+          config["project"]["seed"] = int(
+              metadata["seed"]
+          )
+
+          config_path = Path(
+              "results/environment/lora_evaluation_config.yaml"
+          )
+
+          config_path.write_text(
+              yaml.safe_dump(config, sort_keys=False)
+          )
+
+          verification = {
+              "training_run_id": os.environ["TRAINING_RUN_ID"],
+              "adapter_path": str(adapter_path),
+              "training_metadata_path": str(metadata_path),
+              "adapter_sha256": adapter_hash,
+              "adapter_tensor_count": len(tensors),
+              "adapter_parameter_count": sum(
+                  tensor.numel()
+                  for tensor in tensors.values()
+              ),
+              "adapter_weights_finite": True,
+              "nonzero_lora_b_elements": nonzero_elements,
+              "optimizer_steps": metadata["optimizer_steps"],
+              "base_model": metadata["base_model"],
+              "model_revision": metadata["model_revision"],
+          }
+
+          Path(
+              "results/adapter_verification.json"
+          ).write_text(
+              json.dumps(verification, indent=2)
+          )
+
+          Path(
+              "results/source_training_metadata.json"
+          ).write_text(
+              json.dumps(metadata, indent=2)
+          )
+
+          with open(
+              os.environ["GITHUB_ENV"],
+              "a",
+              encoding="utf-8",
+          ) as handle:
+              handle.write(
+                  f"ADAPTER_PATH={adapter_path}\n"
+              )
+              handle.write(
+                  f"TRAINING_METADATA_PATH={metadata_path}\n"
+              )
+
+          print(json.dumps(verification, indent=2))
+          PY
+
+      - name: Record execution environment
+        run: |
+          python --version > results/environment/python.txt
+
+          python -m pip freeze \
+            > results/environment/dependencies.txt
+
+          lscpu > results/environment/cpu.txt
+
+          free -h > results/environment/memory.txt
+
+          git rev-parse HEAD \
+            > results/environment/commit.txt
+
+      - name: Build Docker execution sandbox
+        run: |
+          docker build \
+            -t edgeagent-sandbox:0.1 .
+
+      - name: Run automated regression tests
+        run: |
+          python -m pytest tests -q \
+            --junitxml=results/regression_tests.xml
+
+      - name: Run paired LoRA functional evaluation
+        run: |
+          python -m evaluation.compare_lora \
+            --config results/environment/lora_evaluation_config.yaml \
+            --adapter "$ADAPTER_PATH" \
+            --training-metadata "$TRAINING_METADATA_PATH" \
+            --sft-dataset benchmarks/sft_tasks.json \
+            --max-new-tokens 512 \
+            --output-dir results/lora_evaluation
+
+      - name: Verify experiment completeness
+        env:
+          TRAINING_RUN_ID: ${{ inputs.training_run_id }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          from pathlib import Path
+
+          root = Path("results/lora_evaluation")
+
+          base = json.loads(
+              (root / "base/records.json").read_text()
+          )
+
+          lora = json.loads(
+              (root / "lora/records.json").read_text()
+          )
+
+          metadata = json.loads(
+              (root / "metadata.json").read_text()
+          )
+
+          assert len(base) == 7
+          assert len(lora) == 7
+
+          base_ids = {
+              record["task_id"] for record in base
+          }
+
+          lora_ids = {
+              record["task_id"] for record in lora
+          }
+
+          assert len(base_ids) == 7
+          assert base_ids == lora_ids
+
+          assert all(
+              record["evaluation_complete"]
+              for record in base + lora
+          )
+
+          assert all(
+              record["final_scoring_performed"]
+              for record in base + lora
+          )
+
+          assert all(
+              isinstance(record["task_success"], bool)
+              for record in base + lora
+          )
+
+          assert not metadata["reserved_test_used"]
+
+          assert metadata["training_run_id"] == (
+              os.environ["TRAINING_RUN_ID"]
+          )
+
+          base_by_id = {
+              record["task_id"]: record
+              for record in base
+          }
+
+          lora_by_id = {
+              record["task_id"]: record
+              for record in lora
+          }
+
+          for task_id in sorted(base_ids):
+
+              before = base_by_id[task_id]
+              after = lora_by_id[task_id]
+
+              assert before["messages"] == after["messages"]
+              assert before["seed"] == after["seed"]
+
+              assert before["condition"] == "base"
+              assert after["condition"] == "lora"
+
+          base_success = sum(
+              record["task_success"] for record in base
+          )
+
+          lora_success = sum(
+              record["task_success"] for record in lora
+          )
+
+          improved = sum(
+              not base_by_id[task_id]["task_success"]
+              and lora_by_id[task_id]["task_success"]
+              for task_id in base_ids
+          )
+
+          regressed = sum(
+              base_by_id[task_id]["task_success"]
+              and not lora_by_id[task_id]["task_success"]
+              for task_id in base_ids
+          )
+
+          verification = {
+              "experiment_completed": True,
+              "total_tasks": 7,
+              "total_evaluations": 14,
+              "completed_evaluations": 14,
+              "base_successful_tasks": base_success,
+              "lora_successful_tasks": lora_success,
+              "base_success_rate": base_success / 7,
+              "lora_success_rate": lora_success / 7,
+              "success_rate_difference_percentage_points": (
+                  (lora_success - base_success) / 7 * 100
+              ),
+              "improved_tasks": improved,
+              "regressed_tasks": regressed,
+              "identical_prompts_verified": True,
+              "identical_seeds_verified": True,
+              "reserved_test_used": False,
+              "exploratory_experiment": True,
+              "generalization_established": False,
+          }
+
+          Path(
+              "results/lora_evaluation_verification.json"
+          ).write_text(
+              json.dumps(verification, indent=2)
+          )
+
+          print(json.dumps(verification, indent=2))
+          PY
+
+      - name: Display research results
+        run: |
+          echo "===== Evaluation Summary ====="
+          cat results/lora_evaluation/summary.json
+
+          echo "===== Paired Comparisons ====="
+          cat results/lora_evaluation/paired_comparisons.json
+
+          echo "===== Experiment Verification ====="
+          cat results/lora_evaluation_verification.json
+
+      - name: Upload LoRA evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edgeagent-lora-evaluation
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
