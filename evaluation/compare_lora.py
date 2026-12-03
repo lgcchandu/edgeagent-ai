@@ -222,7 +222,7 @@ def evaluate_condition(
         "evaluation_complete": correctness["evaluation_complete"],
         "task_success": correctness["task_success"],
         "test_pass_rate": correctness["test_pass_rate"],
-        "final_correctness": correctness,
+        "final_scoring": correctness,
         "budget": {
             "model_calls": 1,
             "tool_calls": 0,
@@ -285,7 +285,7 @@ def safe_evaluate(
                 "tool_calls": 0,
                 "generated_tokens": 0,
             },
-            "final_correctness": {
+            "final_scoring": {
                 "evaluation_complete": False,
                 "task_success": None,
                 "test_pass_rate": None,
