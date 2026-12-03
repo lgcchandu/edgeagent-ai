@@ -281,21 +281,23 @@ def judge_agreement(records):
 
             continue
 
+       
         valid_judgments += 1
 
         judgment = result["judgment"]
 
-        correctness_scores.append(
-            judgment["correctness"]
-        )
+        for field, scores in (
+            ("correctness", correctness_scores),
+            ("efficiency", efficiency_scores),
+            ("readability", readability_scores),
+        ):
 
-        efficiency_scores.append(
-            judgment["efficiency"]
-        )
+            score = judgment.get(field)
 
-        readability_scores.append(
-            judgment["readability"]
-        )
+            if type(score) is int and 1 <= score <= 5:
+
+                scores.append(score)
+
 
         if actual is None:
 
