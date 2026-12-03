@@ -10,7 +10,6 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
-from peft import PeftModel
 
 from benchmarks.loader import load_tasks
 from configs import load_config
@@ -353,10 +352,12 @@ def summarize_condition(records):
 def main():
     """Run the paired LoRA functional evaluation."""
 
+    from peft import PeftModel
+
     parser = argparse.ArgumentParser(
         description="Compare base and LoRA model correctness."
     )
-
+    
     parser.add_argument("--config", required=True)
     parser.add_argument("--adapter", required=True)
     parser.add_argument("--training-metadata", required=True)
