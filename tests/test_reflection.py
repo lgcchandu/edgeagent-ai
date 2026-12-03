@@ -62,17 +62,57 @@ class MockExecutor:
 
     def execute(self, code):
 
-        passed = "return 120" in code
+        import ast
+        import json
+        import math
+
+        tree = ast.parse(code)
+
+        payload = None
+
+        for node in tree.body:
+
+            if isinstance(node, ast.Assign):
+
+                for target in node.targets:
+
+                    if (
+                        isinstance(target, ast.Name)
+                        and target.id == "_oracle_input"
+                    ):
+
+                        payload = json.loads(
+                            ast.literal_eval(
+                                node.value.args[0]
+                            )
+                        )
+
+        if payload is None:
+            raise ValueError("Missing oracle input.")
+
+        n = payload["args"][0]
+
+        if "return -1" in code:
+
+            result = -1
+
+        elif "return math.factorial(n)" in code:
+
+            result = math.factorial(n)
+
+        else:
+
+            raise ValueError(
+                "Unexpected simulated candidate."
+            )
 
         return ExecutionResult(
-            status=(
-                "completed"
-                if passed
-                else "execution_error"
-            ),
-            return_code=0 if passed else 1,
-            stdout="",
-            stderr="" if passed else "AssertionError",
+            status="completed",
+            return_code=0,
+            stdout=json.dumps({
+                "result": result,
+            }),
+            stderr="",
             duration_ms=10.0,
             timed_out=False,
             output_truncated=False,
@@ -194,7 +234,7 @@ def test_iterative_correction_pipeline():
     engine = SequenceEngine([
         "def factorial(n): return -1",
         reflection_response(),
-        "def factorial(n): return 120",
+        "def factorial(n):\n    import math\n    return math.factorial(n)",
     ])
 
     orchestrator = AgentOrchestrator(
