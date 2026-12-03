@@ -32,20 +32,28 @@ def parse_oracle_case(
     ):
 
         raise ValueError(
-            "Expected equality comparison."
+            "Expected a comparison assertion."
         )
 
     if (
         len(comparison.ops) != 1
-        or not isinstance(
-            comparison.ops[0],
-            ast.Eq,
-        )
         or len(comparison.comparators) != 1
     ):
 
         raise ValueError(
-            "Only simple equality is supported."
+            "Chained comparisons are not supported."
+        )
+
+    operator = comparison.ops[0]
+
+    if not isinstance(
+        operator,
+        (ast.Eq, ast.Is),
+    ):
+
+        raise ValueError(
+            "Only equality and supported "
+            "identity comparisons are allowed."
         )
 
     call = comparison.left
@@ -91,6 +99,19 @@ def parse_oracle_case(
     expected = ast.literal_eval(
         comparison.comparators[0]
     )
+
+    if isinstance(operator, ast.Is):
+
+        if (
+            expected is not True
+            and expected is not False
+            and expected is not None
+        ):
+
+            raise ValueError(
+                "Identity comparisons are only "
+                "supported for True, False and None."
+            )
 
     return OracleCase(
         args=args,
