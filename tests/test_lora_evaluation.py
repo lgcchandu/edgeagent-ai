@@ -19,7 +19,14 @@ from evaluation.compare_lora import (
     mean_metric,
     sha256_file,
     write_json,
+    summarize_condition,
 )
+
+from evaluation.metrics import (
+    final_outcome,
+    paired_comparison,
+)
+
 from training.sft_dataset import (
     DEFAULT_SFT_DATASET,
     SYSTEM_PROMPT,
@@ -54,6 +61,7 @@ def valid_candidate():
 
 @pytest.fixture
 def successful_runner():
+
     runner = Mock()
 
     runner.run.return_value = SimpleNamespace(
@@ -65,14 +73,12 @@ def successful_runner():
         test_pass_rate=1.0,
         test_results=[
             SimpleNamespace(
-                index=0,
                 status="correct",
                 passed=True,
                 duration_ms=10.0,
                 error=None,
             ),
             SimpleNamespace(
-                index=1,
                 status="correct",
                 passed=True,
                 duration_ms=10.0,
@@ -137,6 +143,11 @@ class MockEngine:
         })
 
         return MockGeneration()
+
+
+# ---------------------------------------------------------
+# Dataset integrity tests
+# ---------------------------------------------------------
 
 
 def test_evaluation_task_count():
@@ -231,6 +242,11 @@ def test_unique_task_ids():
     assert len(task_ids) == len(set(task_ids))
 
 
+# ---------------------------------------------------------
+# Prompt consistency tests
+# ---------------------------------------------------------
+
+
 def test_prompt_structure(sample_task):
 
     messages = build_messages(sample_task)
@@ -256,6 +272,11 @@ def test_prompt_excludes_test_assertions(sample_task):
 
     for assertion in sample_task["tests"]:
         assert assertion not in prompt
+
+
+# ---------------------------------------------------------
+# Candidate correctness tests
+# ---------------------------------------------------------
 
 
 def test_invalid_syntax(sample_task):
@@ -355,6 +376,11 @@ def test_incomplete_execution(
     assert result["status"] == "evaluation_unavailable"
 
 
+# ---------------------------------------------------------
+# Adapter switching and generation tests
+# ---------------------------------------------------------
+
+
 def test_base_disables_adapter(
     sample_task,
     successful_runner,
@@ -372,7 +398,6 @@ def test_base_disables_adapter(
     )
 
     assert engine.calls[0]["adapter_enabled"] is False
-
     assert engine.model.adapter_enabled is True
 
     assert record["condition"] == "base"
@@ -495,6 +520,11 @@ def test_generation_metrics(
     assert record["memory_after_mb"] == 2001.0
 
 
+# ---------------------------------------------------------
+# Metric aggregation tests
+# ---------------------------------------------------------
+
+
 def test_mean_metric():
 
     records = [
@@ -515,6 +545,11 @@ def test_mean_metric_no_values():
         [{"latency": None}],
         "latency",
     ) is None
+
+
+# ---------------------------------------------------------
+# File integrity and serialization tests
+# ---------------------------------------------------------
 
 
 def test_sha256_file(tmp_path):
@@ -566,3 +601,157 @@ def test_write_json_rejects_nan(tmp_path):
             path,
             {"metric": float("nan")},
         )
+
+
+# ---------------------------------------------------------
+# Workflow failure regression tests
+# ---------------------------------------------------------
+
+
+def test_result_serialization_without_index(
+    sample_task,
+    valid_candidate,
+    successful_runner,
+):
+
+    mock_results = (
+        successful_runner.run.return_value.test_results
+    )
+
+    assert all(
+        not hasattr(item, "index")
+        for item in mock_results
+    )
+
+    result = evaluate_candidate(
+        valid_candidate,
+        sample_task,
+        successful_runner,
+    )
+
+    assert len(result["test_results"]) == 2
+
+    assert result["test_results"][0]["index"] == 0
+    assert result["test_results"][1]["index"] == 1
+
+    assert result["test_results"][0]["passed"] is True
+    assert result["test_results"][1]["passed"] is True
+
+    assert result["task_success"] is True
+
+
+def test_standardized_metrics_compatibility(
+    sample_task,
+    successful_runner,
+):
+
+    record = evaluate_condition(
+        MockEngine(),
+        successful_runner,
+        sample_task,
+        condition="base",
+        seed=42,
+        max_new_tokens=128,
+    )
+
+    assert "final_scoring" in record
+    assert final_outcome(record) is True
+
+    summary = summarize_condition([record])
+
+    assert summary["total_tasks"] == 1
+    assert summary["completed_tasks"] == 1
+    assert summary["missing_outcomes"] == 0
+    assert summary["successful_tasks"] == 1
+    assert summary["task_success_rate"] == 1.0
+    assert summary["mean_test_pass_rate"] == 1.0
+    assert summary["mean_generated_tokens"] == 12
+
+
+def test_failed_record_metrics_compatibility(
+    sample_task,
+    successful_runner,
+):
+
+    engine = MockEngine()
+
+    engine.generate = Mock(
+        side_effect=RuntimeError("Simulated failure")
+    )
+
+    record = safe_evaluate(
+        engine,
+        successful_runner,
+        sample_task,
+        condition="base",
+        seed=42,
+        max_new_tokens=128,
+    )
+
+    assert record["end_to_end_latency_ms"] is None
+    assert record["inference_latency_ms"] is None
+    assert record["generated_tokens"] is None
+    assert record["tokens_per_second"] is None
+    assert record["memory_before_mb"] is None
+    assert record["memory_after_mb"] is None
+
+    assert record["evaluation_complete"] is False
+    assert record["final_scoring_performed"] is False
+    assert record["task_success"] is None
+    assert final_outcome(record) is None
+
+    summary = summarize_condition([record])
+
+    assert summary["total_tasks"] == 1
+    assert summary["completed_tasks"] == 0
+    assert summary["missing_outcomes"] == 1
+    assert summary["successful_tasks"] == 0
+    assert summary["task_success_rate"] is None
+    assert summary["mean_agent_latency_ms"] is None
+    assert summary["mean_generated_tokens"] is None
+
+
+def test_paired_metrics_compatibility(
+    sample_task,
+    successful_runner,
+):
+
+    engine = MockEngine()
+
+    base = evaluate_condition(
+        engine,
+        successful_runner,
+        sample_task,
+        condition="base",
+        seed=42,
+        max_new_tokens=128,
+    )
+
+    lora = evaluate_condition(
+        engine,
+        successful_runner,
+        sample_task,
+        condition="lora",
+        seed=42,
+        max_new_tokens=128,
+    )
+
+    comparison = paired_comparison(
+        [base],
+        [lora],
+    )
+
+    assert comparison["matched_tasks"] == 1
+    assert comparison["excluded_tasks"] == 0
+    assert comparison["both_pass"] == 1
+    assert comparison["both_fail"] == 0
+    assert comparison["improved"] == 0
+    assert comparison["regressed"] == 0
+
+    assert (
+        comparison[
+            "accuracy_difference_percentage_points"
+        ] == 0.0
+    )
+
+    assert comparison["mcnemar_exact_p_value"] == 1.0
