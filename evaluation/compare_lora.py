@@ -147,13 +147,13 @@ def evaluate_candidate(candidate, task, runner):
         "test_pass_rate": result.test_pass_rate,
         "test_results": [
             {
-                "index": item.index,
+                "index": index,
                 "status": item.status,
                 "passed": item.passed,
                 "duration_ms": item.duration_ms,
                 "error": item.error,
             }
-            for item in result.test_results
+            for index, item in enumerate(result.test_results)
         ],
     }
 
