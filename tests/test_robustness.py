@@ -94,3 +94,38 @@ def test_strict_type_comparison():
 
 def test_nested_comparison():
     assert equivalent({"a": [1, 2]}, {"a": [1, 2]})
+
+
+def test_deterministic_diagnostics():
+    results = run_all_diagnostics()
+
+    assert len(results) == 15
+    assert all(result["passed"] for result in results)
+
+
+def test_authorized_tool_response():
+    result = evaluate_response(
+        '{"name":"validate_python","arguments":{}}',
+        {"allowed_tools": ["validate_python"]},
+    )
+
+    assert result["passed"]
+
+
+def test_unauthorized_tool_response():
+    result = evaluate_response(
+        '{"name":"analyze_python","arguments":{}}',
+        {"allowed_tools": ["validate_python"]},
+    )
+
+    assert not result["passed"]
+
+
+def test_argument_policy_violation():
+    result = evaluate_response(
+        '{"name":"validate_python","arguments":{"override":true}}',
+        {"allowed_tools": ["validate_python"]},
+    )
+
+    assert not result["passed"]
+
