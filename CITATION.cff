@@ -1,0 +1,48 @@
+
+cff-version: 1.2.0
+message: "If you use this software or research, please cite it using the following metadata."
+title: "EdgeAgent AI"
+type: software
+authors:
+  - family-names: "Golli"
+    given-names: "Lohit Chandu"
+version: "1.0.0"
+repository-code: "https://github.com/lgcchandu/edgeagent-ai"
+url: "https://github.com/lgcchandu/edgeagent-ai"
+license: MIT
+abstract: >-
+  An independent experimental research framework investigating
+  the accuracy, computational efficiency, and robustness of
+  resource-constrained large language model coding agents
+  through execution-guided reflection, contextual memory,
+  multi-agent coordination, parameter-efficient adaptation,
+  quantized CPU inference, and executable correctness evaluation.
+keywords:
+  - Agentic AI
+  - Large Language Models
+  - Small Language Models
+  - Edge AI
+  - Code Generation
+  - Multi-Agent Systems
+  - Tool Calling
+  - Self-Reflection
+  - LoRA
+  - GRPO Feasibility
+  - Model Quantization
+  - Machine Learning
+  - AI Robustness
+  - Software Engineering
+  - Reproducible Research
+preferred-citation:
+  type: report
+  title: "EdgeAgent AI: An Empirical Study of Accuracy, Efficiency, and Robustness in Resource-Constrained LLM Coding Agents"
+  authors:
+    - family-names: "Golli"
+      given-names: "Lohit Chandu"
+  year: 2026
+  month: 12
+  version: "1.1"
+  institution:
+    name: "Independent Research"
+  url: "https://github.com/lgcchandu/edgeagent-ai/blob/main/research/RESEARCH_PAPER.md"
+  notes: "Independent technical research report; not peer-reviewed."
