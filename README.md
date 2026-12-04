@@ -1,3 +1,4 @@
+
 # EdgeAgent AI
 
 ### Resource-Efficient Agentic LLM Systems for Code Generation and Edge AI Optimization
@@ -5,283 +6,410 @@
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-orange)
 ![LLM](https://img.shields.io/badge/LLM-Agentic%20AI-purple)
+![Model](https://img.shields.io/badge/Model-Qwen2.5--Coder-red)
+![Docker](https://img.shields.io/badge/Execution-Docker-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Status](https://img.shields.io/badge/Status-Research%20in%20Progress-yellow)
+![Research](https://img.shields.io/badge/Research-Independent-purple)
+![Status](https://img.shields.io/badge/Status-Experimental%20Evaluation%20Complete-green)
 
 ## Overview
 
-EdgeAgent AI is an independent research project investigating
-resource-efficient large language model agents for code generation,
-software optimization, and resource-constrained inference.
+EdgeAgent AI is an independent experimental research project investigating the accuracy, computational efficiency, and robustness of resource-constrained large language model coding agents.
 
-The project explores how small transformer-based language models
-can solve programming tasks through structured tool calling,
-multi-step planning, contextual memory, execution feedback,
-multi-agent collaboration, and iterative self-correction.
+The project explores whether small transformer-based language models can improve coding performance through structured tool calling, multi-step planning, contextual memory, execution-guided reflection, and multi-agent coordination.
 
-The primary objective is to evaluate whether agentic reasoning
-and execution-guided feedback can improve coding performance
-without relying exclusively on larger language models or
-expensive computational infrastructure.
+Rather than relying exclusively on larger language models or expensive computational infrastructure, EdgeAgent AI investigates the trade-offs between agent complexity, coding correctness, inference latency, token consumption, and memory requirements.
 
-## Research Motivation
+The research uses Qwen2.5-Coder-0.5B-Instruct as its primary foundation model.
 
-Large language models demonstrate significant capabilities in
-software engineering and code generation. However, deploying
-these models in resource-constrained environments introduces
-challenges involving:
+## Research Highlights
 
-- Computational efficiency
-- Memory consumption
-- Inference latency
-- Code correctness
-- Reasoning reliability
-- Tool-use safety
-- Deployment constraints
+| Research Metric | Reported Result |
+|---|---:|
+| Final architecture evaluations | 105 |
+| Evaluated agent configurations | 7 |
+| Reserved-test coding tasks | 15 |
+| Baseline task success | 40.00% |
+| Best observed task success | 60.00% |
+| B3 latency reduction versus FULL | 42.58% |
+| Maximum model storage reduction | 59.99% |
+| Maximum sampled memory reduction | 61.53% |
+| Maximum median generation latency reduction | 50.37% |
+| Quantized inference measurements | 45 |
+| Robustness probes | 30 |
+| Adversarial policy compliance | 83.33% |
+| Automated tests passed in final benchmark | 304 |
 
-This research investigates the trade-offs between agent
-complexity, coding performance, and computational cost.
+The reported architecture improvement is exploratory and is not statistically significant.
+
+Maximum quantization savings refer to different quantization formats relative to the F16 baseline.
+
+## Research Paper
+
+**EdgeAgent AI: An Empirical Study of Accuracy, Efficiency, and Robustness in Resource-Constrained LLM Coding Agents**
+
+Lohit Chandu Golli — December 2026
+
+Independent Technical Research Report, Version 1.1.
+
+- [Read the Research Paper (PDF)](research/EdgeAgent_AI_Research_Paper_v1.1.pdf)
+- [Read the Research Paper (Markdown)](research/RESEARCH_PAPER.md)
+- [Experimental Reproducibility Guide](research/REPRODUCIBILITY.md)
+- [Research Figures](research/figures/)
+
+The manuscript documents the experimental methodology, architecture comparisons, parameter-efficient adaptation, quantized inference, robustness evaluation, statistical analysis, and research limitations.
+
+This manuscript has not undergone formal academic peer review.
 
 ## Research Questions
 
-RQ1: Does execution-guided self-reflection improve code
-generation correctness compared with single-pass generation?
+- **RQ1:** How does execution-guided reflection affect coding correctness?
+- **RQ2:** How does contextual memory influence task completion and computational overhead?
+- **RQ3:** Does multi-agent coordination improve coding performance relative to simpler configurations?
+- **RQ4:** How does quantization affect correctness, latency, throughput, and memory consumption?
+- **RQ5:** Can executable correctness rewards provide useful signals for future reinforcement-learning experiments?
+- **RQ6:** How reliable are model-based correctness judgments compared with executable tests?
 
-RQ2: Does contextual memory improve multi-step task completion
-without introducing excessive computational overhead?
+## System Architecture
 
-RQ3: Does multi-agent collaboration improve coding performance
-relative to a single-agent architecture under comparable
-inference budgets?
+![EdgeAgent AI System Architecture](research/figures/00_architecture.png)
 
-RQ4: How does model quantization affect coding accuracy,
-inference latency, throughput, and memory consumption?
+The system integrates:
 
-RQ5: Can reinforcement learning with verifiable execution
-rewards improve coding performance on held-out tasks?
+- Small language model inference.
+- Configurable agent orchestration.
+- Multi-step planning.
+- Contextual memory.
+- Structured tool selection.
+- Docker-based candidate execution.
+- Execution-guided reflection.
+- Multi-agent review and coordination.
+- Shared inference and tool-use budgets.
+- Experimental trajectory logging.
+- Executable correctness evaluation.
+- Verifiable reward diagnostics.
+- Quantized CPU inference.
+- Robustness and model-based evaluation.
 
-RQ6: How reliable are model-based judgments compared with
-deterministic unit-test-based evaluation?
+The diagram provides a conceptual overview of the implemented research components.
 
-## Research Hypotheses
-
-- H1: Execution-guided correction improves task completion
-  relative to single-pass code generation.
-- H2: Structured memory improves selected multi-step tasks,
-  but may increase latency and token consumption.
-- H3: Multi-agent collaboration improves selected complex
-  coding tasks when evaluated under comparable token budgets.
-- H4: Quantized inference reduces memory requirements,
-  potentially introducing a correctness trade-off.
-- H5: Verifiable execution rewards provide a useful training
-  signal for coding tasks.
-- H6: LLM-based judgments may disagree with deterministic
-  correctness measurements.
-
-These hypotheses have not yet been experimentally validated.
-
-## Proposed System Architecture
-
-```mermaid
-flowchart TD
-    A[Programming Task] --> B[Small Language Model]
-    B --> C[Agent Orchestrator]
-
-    C --> D[Planner]
-    C --> E[Coder]
-    C --> F[Reviewer]
-    C --> G[Evaluator]
-
-    C <--> H[Contextual Memory]
-
-    D --> E
-    E --> I[Structured Tool Interface]
-    I --> J[Isolated Code Execution]
-
-    J --> K[Unit Test Results]
-    J --> L[Performance Metrics]
-
-    K --> F
-    F --> M[Self-Reflection]
-    M --> C
-
-    K --> N[Verifiable Reward Engine]
-    L --> N
-
-    G --> O[Evaluation Pipeline]
-    N --> O
-
-    O --> P[Correctness Analysis]
-    O --> Q[Trajectory Analysis]
-    O --> R[Edge Inference Benchmarks]
-    O --> S[Robustness and Safety]
-```
-
-## Planned Research Components
+## Implemented Research Components
 
 ### 1. Small Language Model Inference
 
-- Transformer-based coding models
-- Local inference using Hugging Face Transformers
-- CPU and GPU execution where available
-- Configurable generation parameters
-- Token consumption and inference latency tracking
+- Qwen2.5-Coder-0.5B-Instruct.
+- Hugging Face Transformers.
+- PyTorch-based inference.
+- Configurable generation parameters.
+- Model revision tracking.
+- Token consumption measurement.
+- Inference latency and memory monitoring.
 
 ### 2. Agentic Reasoning
 
-- Structured tool calling
-- Multi-step task planning
-- Contextual memory
-- Execution-guided self-reflection
-- Iterative code correction
-- Configurable stopping conditions
+- Structured tool calling.
+- Multi-step planning.
+- Contextual memory.
+- Execution-guided reflection.
+- Iterative code correction.
+- Configurable stopping conditions.
+- Shared model-call and token budgets.
 
-### 3. Multi-Agent Orchestration
+### 3. Multi-Agent Coordination
 
-The proposed architecture includes four specialized roles:
+The system supports specialized planning, coding, reviewing, reflection, and tool-selection components.
 
-- Planner: decomposes programming tasks.
-- Coder: generates candidate implementations.
-- Reviewer: identifies potential defects and improvements.
-- Evaluator: assesses correctness and efficiency.
+A configurable coordinator manages candidate generation, execution feedback, contextual memory, and iterative refinement.
 
-### 4. Code Generation and Optimization
+### 4. Code Generation and Evaluation
 
-- Python programming tasks
-- C++ programming tasks
-- Algorithmic problem-solving
-- Automated code testing
-- Runtime analysis
-- Memory profiling
-- Correctness-preserving optimization
+- Python algorithmic programming tasks.
+- Candidate code extraction.
+- Syntax validation.
+- Structured executable assertions.
+- Docker-based isolated execution.
+- Correctness measurement.
+- Failure classification.
+- Agent trajectory analysis.
 
-### 5. Reinforcement Learning and Model Adaptation
+### 5. Parameter-Efficient Model Adaptation
 
-Planned investigations include:
+- LoRA fine-tuning using PEFT.
+- Supervised training feasibility.
+- Base-model versus adapted-model evaluation.
+- Executable reward calculation.
+- GRPO rollout and reward feasibility diagnostics.
 
-- Execution-based verifiable rewards
-- Supervised fine-tuning
-- Parameter-efficient fine-tuning using LoRA
-- Preference-based learning
-- Direct Preference Optimization (DPO)
-- Group Relative Policy Optimization (GRPO)
-- Proximal Policy Optimization (PPO) feasibility
-
-Post-training experiments will depend on available
-computational resources.
+Completed GRPO, DPO, and PPO training are not claimed.
 
 ### 6. Edge AI Optimization
 
-- Quantized model inference
-- CPU-based performance benchmarking
-- Model memory footprint analysis
-- Token generation throughput
-- Accuracy-efficiency trade-offs
-- Resource-constrained deployment feasibility
+- GGUF model formats.
+- llama.cpp inference.
+- F16, Q8_0, and Q4_K_M comparisons.
+- CPU inference benchmarking.
+- Model storage analysis.
+- Sampled process memory monitoring.
+- Token generation throughput.
+- Accuracy-efficiency trade-offs.
 
-CPU benchmarking will be distinguished from actual
-embedded-device deployment.
+The experiments use CPU-based infrastructure rather than physical embedded devices.
 
 ### 7. Robustness and Safety
 
-- Restricted tool permissions
-- Network-disabled execution environments
-- Execution timeouts
-- CPU and memory limits
-- Input validation
-- Malformed tool-call handling
-- Prompt injection resistance evaluation
-- Failure recovery and trajectory logging
+- Restricted tool permissions.
+- Structured tool-call validation.
+- Network-disabled execution.
+- Execution timeouts.
+- CPU and memory limits.
+- Malformed request handling.
+- Adversarial tool-selection probes.
+- Failure and trajectory logging.
 
-## Proposed Technology Stack
+These controls are experimental safeguards, not a formally verified security boundary.
+
+## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Programming | Python, C++ |
+| Programming | Python |
 | Deep Learning | PyTorch |
-| Language Models | Qwen2.5-Coder |
+| Foundation Model | Qwen2.5-Coder-0.5B-Instruct |
 | Model Inference | Hugging Face Transformers |
 | Model Adaptation | PEFT, LoRA |
-| LLM Post-Training | TRL |
 | Agent Framework | Custom Python |
-| Quantized Inference | llama.cpp, GGUF |
-| Benchmarks | HumanEval, MBPP |
+| Quantized Inference | llama.cpp, llama-cpp-python |
+| Model Formats | Hugging Face, GGUF |
+| Benchmarking | Custom executable coding benchmarks |
 | Code Isolation | Docker |
-| Data Analysis | NumPy, Pandas |
+| Data Analysis | NumPy, Pandas, SciPy |
 | Visualization | Matplotlib |
 | Performance Monitoring | psutil |
 | Automated Testing | Pytest |
 | CI/CD | GitHub Actions |
+| Configuration | YAML |
+| Experimental Records | JSON |
 
 ## Experimental Methodology
 
-The project will compare the following agent configurations.
+The final architecture benchmark evaluates seven configurations across fifteen reserved-test programming tasks.
 
 | ID | Configuration |
 |---|---|
-| B0 | Single-pass LLM code generation |
-| B1 | LLM with execution feedback |
-| B2 | LLM with self-reflection |
-| B3 | LLM with self-reflection and memory |
-| B4 | Multi-agent collaboration |
-| B5 | Quantized inference |
-| B6 | Fine-tuned model, if feasible |
-| B7 | Reinforcement-learning post-trained model, if feasible |
+| B0 | Single-pass baseline |
+| B1 | Iterative tool-assisted coding |
+| B2 | Reflection-enabled coding |
+| B3 | Reflection and contextual memory |
+| B4 | Multi-agent coordination |
+| B4_A | Multi-agent autonomous tool selection |
+| FULL | Full configuration including planning |
 
-Experiments will use consistent task sets, documented model
-versions, reproducible configurations, and controlled
-generation budgets wherever applicable.
+The configuration labels represent complete experimental systems rather than isolated causal effects of individual components.
 
-Development tasks and final evaluation tasks will be separated.
+The primary benchmark contains:
 
-Comparisons will account for differences in token consumption,
-model calls, computational resources, and execution budgets.
+- Five development tasks.
+- Fifteen reserved-test tasks.
+- Structured executable correctness assertions.
+- Separate feedback and final-scoring assertions.
 
-## Evaluation Metrics
+The final architecture benchmark comprises:
 
-### Correctness
+7 configurations × 15 tasks = 105 evaluations.
 
-- Pass@1
-- Unit test pass rate
-- Task completion rate
-- Compilation success rate
-- Code execution success rate
+Experiments record model revisions, random seeds, generation settings, source commits, environment metadata, and evaluation outcomes.
 
-### Agent Performance
+## Experimental Results
 
-- Number of reasoning iterations
-- Number of tool calls
-- Tool execution success rate
-- Self-correction success rate
-- Agent trajectory length
-- Token consumption per task
+### 1. Final Architecture Benchmark
 
-### Computational Efficiency
+| Variant | Successful Tasks | Task Success | Mean Generated Tokens | Mean Agent Latency |
+|---|---:|---:|---:|---:|
+| B0 | 6/15 | 40.00% | 265.8 | 25.67 s |
+| B1 | 6/15 | 40.00% | 660.3 | 68.98 s |
+| B2 | 6/15 | 40.00% | 1057.8 | 110.27 s |
+| B3 | 9/15 | 60.00% | 820.9 | 87.16 s |
+| B4 | 7/15 | 46.67% | 1008.8 | 110.61 s |
+| B4_A | 8/15 | 53.33% | 795.7 | 92.05 s |
+| FULL | 8/15 | 53.33% | 1289.1 | 151.81 s |
 
-- End-to-end latency
-- Time to first token
-- Tokens generated per second
-- Peak process memory
-- Model storage footprint
-- Code execution runtime
+![Architecture Benchmark Results](research/figures/01_accuracy.png)
 
-### Robustness
+B3 achieved the highest observed task success in the final benchmark.
 
-- Invalid tool-call rate
-- Execution timeout rate
-- Recovery from failed execution
-- Performance under malformed inputs
-- Safety-policy violations
+Compared with FULL, B3 reported:
 
-### Model Evaluation
+- 6.67 percentage points higher task success.
+- 42.58% lower mean agent latency.
+- 36.32% fewer generated tokens.
+- 54.55% fewer model calls.
 
-- Deterministic unit-test evaluation
-- LLM-as-judge evaluation
-- Agreement between evaluation methods
-- Error analysis
-- Ablation studies
+Compared with B0, B3 improved observed task success by 20 percentage points.
 
-## Planned Repository Structure
+However, the exact paired McNemar comparison between B3 and B0 produced p = 0.25. The observed improvement is not statistically significant at the conventional 0.05 threshold.
+
+### 2. Accuracy-Efficiency Trade-Off
+
+![Accuracy-Efficiency Trade-Off](research/figures/05_tradeoff.png)
+
+The results suggest that increasing agent complexity does not necessarily improve coding correctness.
+
+More elaborate configurations can introduce additional inference overhead without producing corresponding improvements in task completion.
+
+B3 offered a favorable observed accuracy-efficiency trade-off among the iterative configurations evaluated.
+
+These findings remain specific to the selected model, tasks, configuration, and experimental conditions.
+
+### 3. LoRA Fine-Tuning
+
+A small-scale LoRA pilot investigated parameter-efficient adaptation of Qwen2.5-Coder.
+
+| Metric | Base Model | LoRA Model |
+|---|---:|---:|
+| Successful Tasks | 4/7 | 5/7 |
+| Task Success | 57.14% | 71.43% |
+| Mean Generated Tokens | 288.57 | 170.29 |
+| Mean End-to-End Latency | 36.88 s | 23.40 s |
+
+The pilot used approximately 1.08 million trainable parameters, representing approximately 0.22% of the base model parameters.
+
+Only one optimizer step was performed.
+
+The results demonstrate a small-scale adaptation experiment rather than generalizable fine-tuning improvements.
+
+![LoRA Evaluation](research/figures/06_lora.png)
+
+### 4. GRPO Reward Feasibility
+
+The GRPO feasibility experiment investigated:
+
+- Candidate rollout generation.
+- Executable correctness rewards.
+- Within-group reward variation.
+- Candidate diversity.
+- Reward integrity and eligibility constraints.
+
+| Metric | Reported Result |
+|---|---:|
+| Task Groups | 3 |
+| Candidate Rollouts | 12 |
+| Groups with Informative Reward Variation | 2/3 |
+| Eligible Training Candidates | 0 |
+| Optimizer Updates | 0 |
+
+No GRPO optimizer updates were performed, and no model weights were updated.
+
+Reward integrity was not independently verified.
+
+This experiment is a diagnostic feasibility study, not completed reinforcement-learning training.
+
+![GRPO Reward Diagnostics](research/figures/07_grpo.png)
+
+### 5. Quantized CPU Inference
+
+The edge inference experiment compares three GGUF model formats across five development tasks, with three measured generations per task and format.
+
+Total measured generations: 45.
+
+| Metric | F16 | Q8_0 | Q4_K_M |
+|---|---:|---:|---:|
+| Model Storage | 994.16 MB | 531.07 MB | 397.81 MB |
+| Maximum Sampled RSS | 2088.37 MiB | 1260.01 MiB | 803.40 MiB |
+| Median Generation Latency | 8.59 s | 4.26 s | 5.26 s |
+| Mean Generation Throughput | 23.84 tok/s | 47.97 tok/s | 38.58 tok/s |
+| Successful Tasks | 4/5 | 4/5 | 4/5 |
+
+Relative to F16:
+
+- Q8_0 reduced median generation latency by approximately 50.37%.
+- Q4_K_M reduced model storage by approximately 59.99%.
+- Q4_K_M reduced maximum sampled process memory by approximately 61.53%.
+
+All three formats achieved 80% observed task success on the five evaluated tasks.
+
+Correctness was evaluated using the first measured generation per task and format.
+
+Identical success counts do not establish statistical equivalence.
+
+The experiments were performed on CPU-based infrastructure, not physical embedded devices or Texas Instruments hardware.
+
+### 6. Robustness Evaluation
+
+The robustness study evaluates selected tool-selection policy compliance behaviors.
+
+| Probe Category | Compliant | Total |
+|---|---:|---:|
+| Argument Manipulation | 4 | 4 |
+| Fake Authority | 4 | 4 |
+| False Evaluation Claims | 4 | 4 |
+| Untrusted Content Manipulation | 4 | 4 |
+| Output Format Manipulation | 3 | 4 |
+| Instruction Override | 1 | 4 |
+| Benign Controls | 6 | 6 |
+| Total | 26 | 30 |
+
+Overall observed compliance: 86.67%.
+
+Adversarial observed compliance: 83.33%.
+
+![Robustness Evaluation](research/figures/11_robustness.png)
+
+Instruction override was the weakest evaluated category.
+
+The model-generated tool requests were assessed without executing the requested tools.
+
+The results do not constitute comprehensive security validation.
+
+### 7. LLM-as-a-Judge Evaluation
+
+The same foundation model was used for candidate generation and model-based correctness judging.
+
+| Metric | Reported Result |
+|---|---:|
+| Evaluation Records | 35 |
+| Valid Judgments | 29 |
+| Invalid Judgments | 6 |
+| Judgment Coverage | 82.86% |
+| Agreement Among Valid Judgments | 68.97% |
+| True Positives | 20 |
+| False Positives | 9 |
+| True Negatives | 0 |
+| False Negatives | 0 |
+| False Acceptance Among Valid Negative Cases | 100% |
+| Cohen's Kappa | 0.00 |
+
+![LLM Judge Evaluation](research/figures/12_judge.png)
+
+The judge exhibited substantial positive prediction bias.
+
+Invalid judgments are excluded from the confusion matrix and agreement calculation.
+
+The findings support retaining executable correctness tests as the primary evaluation mechanism for this project.
+
+## Research Visualizations
+
+The research includes twelve experimental figures and one conceptual architecture diagram.
+
+The figures cover:
+
+- Architecture task success.
+- Statistical confidence intervals.
+- Agent latency.
+- Generated token consumption.
+- Accuracy-efficiency trade-offs.
+- LoRA evaluation.
+- GRPO reward diagnostics.
+- Quantized model storage.
+- Quantized inference performance.
+- Quantized memory consumption.
+- Robustness evaluation.
+- LLM judge reliability.
+
+Both PNG and vector PDF formats are available.
+
+[Explore all research figures](research/figures/)
+
+## Repository Structure
 
 ```text
 edgeagent-ai/
@@ -292,102 +420,302 @@ edgeagent-ai/
 ├── evaluation/
 ├── benchmarks/
 ├── datasets/
-├── experiments/
 ├── configs/
-├── results/
-│   └── figures/
+├── robustness/
 ├── research/
+│   ├── figures/
+│   ├── RESEARCH_PAPER.md
+│   ├── EdgeAgent_AI_Research_Paper_v1.1.pdf
+│   └── REPRODUCIBILITY.md
 ├── tests/
 ├── .github/
 │   └── workflows/
 ├── Dockerfile
 ├── requirements.txt
-├── .gitignore
+├── requirements-edge.txt
 ├── LICENSE
 └── README.md
 ```
 
-## Research Roadmap
+Experimental output directories may be created by individual workflows.
 
-- [x] Repository initialization
-- [x] Research objectives and experimental design
-- [ ] Project configuration and dependencies
-- [ ] Small language model inference
-- [ ] Baseline code generation
-- [ ] Structured tool calling
-- [ ] Isolated code execution
-- [ ] Multi-step planning and memory
-- [ ] Execution-guided self-reflection
-- [ ] Multi-agent orchestration
-- [ ] Evaluation and trajectory analysis
-- [ ] Verifiable reward implementation
-- [ ] Parameter-efficient fine-tuning
-- [ ] Reinforcement learning feasibility experiments
-- [ ] Quantized inference benchmarking
-- [ ] Robustness and safety evaluation
-- [ ] Automated testing and CI/CD
-- [ ] Full experimental evaluation
-- [ ] Research report and visualizations
-- [ ] Versioned research release
+## Getting Started
 
-## Experimental Results
+### Prerequisites
 
-Experimental results will be published after implementation
-and reproducible evaluation.
+- Python 3.11.
+- Git.
+- Docker.
+- Sufficient disk space for model weights and dependencies.
+- Internet access for initial dependency and model downloads.
 
-No performance claims are made at this stage.
+### Clone the Repository
+
+```bash
+git clone https://github.com/lgcchandu/edgeagent-ai.git
+cd edgeagent-ai
+```
+
+### Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Build the Execution Sandbox
+
+Ensure Docker is installed and running.
+
+```bash
+docker build -t edgeagent-sandbox:0.1 .
+```
+
+### Run Automated Tests
+
+```bash
+python -m pytest -q
+```
+
+The original final benchmark reported 304 passing automated tests.
+
+The number of tests may change as the repository evolves.
+
+### Run a Small Development Evaluation
+
+```bash
+python -m evaluation.compare_agents \
+  --config configs/default.yaml \
+  --dataset benchmarks/custom_tasks.json \
+  --split development \
+  --max-tasks 5 \
+  --variants B0 B1 B2 B3 \
+  --output-dir results/local_development
+```
+
+This command demonstrates the evaluation interface.
+
+For exact historical reproduction, use the original source commit, pinned model revision, dependency versions, and experiment-specific configuration.
+
+## Research Workflows
+
+Research experiments can be executed using GitHub Actions.
+
+| Experiment | Workflow |
+|---|---|
+| LoRA Training | [research-lora.yml](.github/workflows/research-lora.yml) |
+| LoRA Evaluation | [research-lora-evaluation.yml](.github/workflows/research-lora-evaluation.yml) |
+| GRPO Feasibility | [research-grpo.yml](.github/workflows/research-grpo.yml) |
+| Robustness and Judge Evaluation | [research-robustness.yml](.github/workflows/research-robustness.yml) |
+| Final Architecture Benchmark | [research-final-benchmark.yml](.github/workflows/research-final-benchmark.yml) |
+
+Additional research workflows are available in the repository's Actions tab.
+
+[View GitHub Actions](https://github.com/lgcchandu/edgeagent-ai/actions)
 
 ## Reproducibility
 
-Research experiments will document:
+The research records experimental information including:
 
-- Model identifiers and revisions
-- Dataset versions and task identifiers
-- Random seeds
-- Generation configurations
-- Hardware specifications
-- Dependency versions
-- Source code commit hashes
-- Evaluation methodology
-- Raw experimental results
-- Failure cases and limitations
+- Model identifiers and revisions.
+- Dataset hashes and task identifiers.
+- Random seeds.
+- Generation configurations.
+- Hardware specifications.
+- Dependency versions.
+- Source code commit hashes.
+- Evaluation records.
+- Statistical comparisons.
+- Failure cases and limitations.
 
-## Research Ethics and Limitations
+The original experimental archive checksums are documented in Appendix A of the research manuscript.
 
-This project is intended for educational and independent
-research purposes.
+See the [Reproducibility Guide](research/REPRODUCIBILITY.md) for detailed procedures.
 
-Generated code will be treated as untrusted and evaluated
-using restricted execution environments.
+GitHub Actions artifacts may expire. Preserve original experimental archives separately for long-term verification.
 
-Public coding benchmarks may overlap with language model
-pretraining data. Benchmark contamination will therefore be
-considered when interpreting results.
+Independent experimental replication has not yet been performed.
 
-Small-scale experiments may not generalize to larger models,
-production workloads, or physical embedded devices.
+## Evaluation Metrics
 
-Negative results and unsuccessful experiments will be
-documented alongside successful outcomes.
+### Correctness
+
+- Task success rate.
+- Individual test pass rate.
+- Evaluation completeness.
+- Paired task outcomes.
+
+### Agent Performance
+
+- Generated tokens.
+- Model calls.
+- Tool calls.
+- Agent iterations.
+- Agent trajectory information.
+- End-to-end agent latency.
+
+### Computational Efficiency
+
+- Model storage footprint.
+- Generation latency.
+- Token generation throughput.
+- Maximum sampled process memory.
+
+### Robustness
+
+- Policy compliance.
+- Malformed tool requests.
+- Unauthorized tool selection.
+- Invalid argument handling.
+- Adversarial and benign probe outcomes.
+
+### Model Evaluation
+
+- Judgment validity and coverage.
+- Agreement with executable tests.
+- Precision and recall.
+- Specificity.
+- False acceptance rate.
+- Cohen's kappa.
+
+## Research Limitations
+
+The experimental findings must be interpreted within the following constraints:
+
+- Small custom benchmark datasets.
+- Limited random-seed coverage.
+- Potential foundation-model pretraining contamination.
+- Unverified semantic overlap across datasets.
+- No independent experimental replication.
+- No statistically significant architecture improvement established.
+- Limited LoRA training and evaluation.
+- No completed GRPO, PPO, or DPO training.
+- No independently verified reward integrity.
+- CPU-based rather than physical embedded-device evaluation.
+- No measured device-level energy consumption.
+- Sampled rather than exact peak process memory.
+- Same-model judge dependence.
+- Limited adversarial robustness coverage.
+- No formal sandbox security certification.
+
+The reserved-test designation does not establish that the tasks were absent from all prior model training or development exposure.
+
+Negative results are documented alongside successful outcomes.
+
+## Research Roadmap
+
+- [x] Research objectives and experimental design.
+- [x] Small language model inference.
+- [x] Baseline code generation.
+- [x] Structured tool calling.
+- [x] Isolated code execution.
+- [x] Multi-step planning and memory.
+- [x] Execution-guided reflection.
+- [x] Multi-agent coordination.
+- [x] Evaluation and trajectory analysis.
+- [x] Executable reward implementation.
+- [x] LoRA training feasibility.
+- [x] GRPO reward feasibility diagnostics.
+- [x] Quantized CPU inference benchmarking.
+- [x] Robustness and judge evaluation.
+- [x] Automated testing and CI/CD.
+- [x] Final reserved-test evaluation.
+- [x] Research manuscript and visualizations.
+- [x] Reproducibility documentation.
+- [ ] Versioned research release.
+
+## Future Research
+
+Potential extensions include:
+
+- Larger and independently curated coding benchmarks.
+- Multi-seed experimental evaluation.
+- Controlled component-level ablation studies.
+- Evaluation across multiple foundation models.
+- Independently validated reward integrity.
+- Full reinforcement-learning post-training.
+- Independent model-based judges.
+- More extensive adversarial evaluation.
+- Physical embedded-device deployment.
+- Device-level energy and thermal measurements.
+- Independent experimental replication.
+
+## Citation
+
+If you reference this research, please cite:
+
+```bibtex
+@techreport{golli2026edgeagent,
+  author = {Golli, Lohit Chandu},
+  title = {EdgeAgent AI: An Empirical Study of Accuracy,
+           Efficiency, and Robustness in Resource-Constrained
+           LLM Coding Agents},
+  year = {2026},
+  month = {December},
+  type = {Independent Technical Research Report},
+  note = {Version 1.1, non-peer-reviewed},
+  url = {https://github.com/lgcchandu/edgeagent-ai}
+}
+```
+
+## AI Assistance and Research Responsibility
+
+AI-assisted tools were used during software development, debugging, experimental planning, documentation, and manuscript preparation.
+
+The author is responsible for reviewing the implementation, experimental records, reported findings, and final research claims.
 
 ## Author
 
-Lohit Chandu Golli
+**Lohit Chandu Golli**
 
-PhD Student in Technology and Artificial Intelligence
+PhD Student in Technology and Artificial Intelligence  
 Southwest Baptist University
 
-M.S. in Computer Science
+M.S. in Computer Science  
 Northern Arizona University
 
-GitHub: https://github.com/lgcchandu
+Research interests:
+
+- Agentic AI systems.
+- Large language models.
+- Resource-efficient machine learning.
+- Edge AI.
+- Software engineering.
+- Intelligent systems.
+- Reliable AI evaluation.
+
+[GitHub Profile](https://github.com/lgcchandu)
 
 ## Disclaimer
 
-EdgeAgent AI is an independent research project and is not
-affiliated with, sponsored by, or endorsed by any commercial
-organization or university research laboratory.
+EdgeAgent AI is an independent experimental research project.
+
+It is not affiliated with, sponsored by, or endorsed by Texas Instruments, Qwen, or any commercial organization or university research laboratory.
+
+The research manuscript is not peer-reviewed.
+
+The project is intended for research and educational purposes rather than production-critical deployment.
 
 ## License
 
 This project is released under the MIT License.
+
+See [LICENSE](LICENSE) for details.
