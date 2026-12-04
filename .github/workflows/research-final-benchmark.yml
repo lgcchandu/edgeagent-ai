@@ -120,9 +120,9 @@ jobs:
           config["evaluation"]["split"] = "test"
           config["evaluation"]["max_tasks"] = 15
 
-          config["training"]["enabled"] = False
-          config["post_training"]["enabled"] = False
-
+          config.setdefault("training", {})["enabled"] = False
+          config.setdefault("post_training", {})["enabled"] = False
+          
           dataset = Path(
               "benchmarks/custom_tasks.json"
           )
