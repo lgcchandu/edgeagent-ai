@@ -1,0 +1,234 @@
+
+.agent-architecture {
+  padding: 80px 0;
+  scroll-margin-top: 100px;
+}
+
+.architecture-section-header {
+  margin-bottom: 40px;
+}
+
+.architecture-eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #7cb9ef;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.architecture-section-header h2 {
+  margin: 0 0 16px;
+  color: #f1f5f9;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.architecture-section-header p {
+  max-width: 800px;
+  margin: 0;
+  color: #94a3b8;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.architecture-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.architecture-workflow {
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
+  background: #111722;
+}
+
+.architecture-workflow-header {
+  margin-bottom: 28px;
+}
+
+.architecture-workflow-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(124, 185, 239, 0.25);
+  border-radius: 10px;
+  background: rgba(124, 185, 239, 0.08);
+  color: #7cb9ef;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.architecture-workflow-header h3 {
+  margin: 0 0 10px;
+  color: #f1f5f9;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.architecture-workflow-header p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.architecture-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.architecture-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  color: #64748b;
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.architecture-agent-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.architecture-agent-group .architecture-node {
+  padding: 14px;
+}
+
+.architecture-agent-group .architecture-node-title {
+  font-size: 0.9rem;
+}
+
+.architecture-agent-group .architecture-node-description {
+  font-size: 0.8rem;
+}
+
+.architecture-feedback {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed rgba(167, 139, 250, 0.4);
+  border-radius: 10px;
+  background: rgba(167, 139, 250, 0.06);
+}
+
+.architecture-feedback strong {
+  color: #a78bfa;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.architecture-feedback p {
+  margin: 8px 0 0;
+  color: #a0aec0;
+  font-size: 0.825rem;
+  line-height: 1.6;
+}
+
+.architecture-source {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  color: #94a3b8;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.architecture-benchmark {
+  margin-top: 24px;
+}
+
+.architecture-benchmark-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.architecture-benchmark-flow .architecture-node {
+  flex: 1;
+  width: auto;
+}
+
+.architecture-benchmark-flow .architecture-arrow {
+  width: 24px;
+  transform: rotate(-90deg);
+}
+
+.architecture-constraints {
+  margin-top: 40px;
+}
+
+.architecture-constraints h3 {
+  margin: 0 0 20px;
+  color: #f1f5f9;
+  font-size: 1.25rem;
+}
+
+.architecture-constraints-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.architecture-disclaimer {
+  margin: 24px 0 0;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+@media (max-width: 1100px) {
+  .architecture-agent-group {
+    grid-template-columns: 1fr;
+  }
+
+  .architecture-benchmark-flow {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .architecture-benchmark-flow .architecture-arrow {
+    width: auto;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .architecture-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .agent-architecture {
+    padding: 48px 0;
+  }
+
+  .architecture-workflow {
+    padding: 18px;
+  }
+
+  .architecture-constraints-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .architecture-section-header {
+    margin-bottom: 28px;
+  }
+
+  .architecture-section-header p {
+    font-size: 0.95rem;
+  }
+}

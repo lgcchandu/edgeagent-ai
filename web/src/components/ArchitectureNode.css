@@ -1,0 +1,107 @@
+
+.architecture-node {
+  --node-accent: #7cb9ef;
+
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-left: 3px solid var(--node-accent);
+  border-radius: 12px;
+  background: #151b27;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.architecture-node:hover {
+  border-color: var(--node-accent);
+  background: #192130;
+}
+
+.architecture-node--input {
+  --node-accent: #94a3b8;
+}
+
+.architecture-node--agent {
+  --node-accent: #7cb9ef;
+}
+
+.architecture-node--control {
+  --node-accent: #a78bfa;
+}
+
+.architecture-node--execution {
+  --node-accent: #fbbf24;
+}
+
+.architecture-node--output {
+  --node-accent: #34d399;
+}
+
+.architecture-node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.architecture-node-header:not(:empty) {
+  margin-bottom: 12px;
+}
+
+.architecture-node-label {
+  color: var(--node-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.architecture-node-optional {
+  padding: 3px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 5px;
+  color: #a0aec0;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.architecture-node-title {
+  margin: 0 0 8px;
+  color: #f1f5f9;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.architecture-node-description {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .architecture-node {
+    padding: 16px;
+  }
+
+  .architecture-node-title {
+    font-size: 0.95rem;
+  }
+
+  .architecture-node-description {
+    font-size: 0.825rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .architecture-node {
+    transition: none;
+  }
+}

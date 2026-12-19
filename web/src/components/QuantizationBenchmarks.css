@@ -1,0 +1,62 @@
+.quantization-benchmarks {
+  padding: 72px 0;
+  scroll-margin-top: 100px;
+}
+
+.quantization-heading {
+  margin-bottom: 32px;
+}
+
+.quantization-eyebrow {
+  display: inline-block;
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  margin-bottom: 12px;
+}
+
+.quantization-heading h2 {
+  color: #f8fafc;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.quantization-heading p {
+  color: #94a3b8;
+  line-height: 1.8;
+  max-width: 780px;
+  margin: 0;
+}
+
+.quantization-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.quantization-note {
+  margin-top: 28px;
+  padding: 20px;
+  background: rgba(96, 165, 250, 0.05);
+  border-left: 3px solid #60a5fa;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.quantization-note strong {
+  color: #93c5fd;
+}
+
+@media (max-width: 768px) {
+  .quantization-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quantization-benchmarks {
+    padding: 48px 0;
+  }
+}
