@@ -1,4 +1,3 @@
-
 # EdgeAgent AI
 
 ### Resource-Efficient Agentic LLM Systems for Code Generation and Edge AI Optimization
@@ -11,6 +10,69 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Research](https://img.shields.io/badge/Research-Independent-purple)
 ![Status](https://img.shields.io/badge/Status-Experimental%20Evaluation%20Complete-green)
+
+[![Live Dashboard](https://img.shields.io/badge/Live-Research%20Dashboard-2563EB)](https://edgeagent-ai.vercel.app/)
+![React](https://img.shields.io/badge/Frontend-React-61DAFB)
+![TypeScript](https://img.shields.io/badge/Frontend-TypeScript-3178C6)
+![Deployment](https://img.shields.io/badge/Deployment-Vercel-black)
+
+## Live Research Dashboard
+
+**[Launch EdgeAgent AI Research Dashboard](https://edgeagent-ai.vercel.app/)**
+
+Explore recorded experimental results through a responsive, publicly accessible research dashboard deployed on Vercel.
+
+### Dashboard Preview
+
+[![EdgeAgent AI Research Dashboard](docs/screenshots/dashboard-preview.png)](https://edgeagent-ai.vercel.app/)
+
+### Research Metrics
+
+![EdgeAgent AI Experimental Research Metrics](docs/screenshots/research-metrics.png)
+
+### Quantization Benchmark Visualizations
+
+<details>
+<summary>View resource efficiency and inference performance charts</summary>
+
+#### Model Storage and Memory Efficiency
+
+![Model Storage and Peak Sampled Memory](docs/screenshots/resource-efficiency.png)
+
+#### Generation Latency and Token Throughput
+
+![Generation Latency and Token Throughput](docs/screenshots/inference-performance.png)
+
+</details>
+
+[Explore the Interactive Research Dashboard](https://edgeagent-ai.vercel.app/)
+
+### Dashboard Features
+
+- Four interactive quantization benchmark charts.
+- Research metrics and experimental findings.
+- Agent architecture visualization.
+- Filterable gallery of 13 research figures.
+- Integrated research manuscript and reproducibility documentation.
+- Responsive desktop and mobile navigation.
+- Lazy-loaded benchmark components.
+- Research limitations and scientific transparency.
+
+### Quick Access
+
+| Resource | Link |
+|---|---|
+| Live Dashboard | [edgeagent-ai.vercel.app](https://edgeagent-ai.vercel.app/) |
+| Research Manuscript | [PDF](https://edgeagent-ai.vercel.app/research/EdgeAgent_AI_Research_Paper_v1.1.pdf) |
+| Reproducibility Guide | [Documentation](https://edgeagent-ai.vercel.app/research/REPRODUCIBILITY.md) |
+| Frontend Source | [web/](web/) |
+| Frontend Documentation | [README](web/README.md) |
+| Research Figures | [Gallery](research/figures/) |
+| GitHub Actions | [Research Workflows](https://github.com/lgcchandu/edgeagent-ai/actions) |
+
+The dashboard visualizes previously recorded experimental measurements. It does not execute live LLM inference.
+
+Public hosting of the dashboard does not establish production readiness of the experimental AI system.
 
 ## Overview
 
@@ -53,9 +115,10 @@ Lohit Chandu Golli — December 2026
 Independent Technical Research Report, Version 1.1.
 
 - [Read the Research Paper (PDF)](research/EdgeAgent_AI_Research_Paper_v1.1.pdf)
-- [Read the Research Paper (Markdown)](research/RESEARCH_PAPER.md)
+- [Read the Research Paper (Markdown)](research/RESEARCH_PAPER_v1.1.md)
 - [Experimental Reproducibility Guide](research/REPRODUCIBILITY.md)
 - [Research Figures](research/figures/)
+- [Interactive Research Dashboard](https://edgeagent-ai.vercel.app/)
 
 The manuscript documents the experimental methodology, architecture comparisons, parameter-efficient adaptation, quantized inference, robustness evaluation, statistical analysis, and research limitations.
 
@@ -92,6 +155,8 @@ The system integrates:
 - Robustness and model-based evaluation.
 
 The diagram provides a conceptual overview of the implemented research components.
+
+An architecture visualization is also available through the [live research dashboard](https://edgeagent-ai.vercel.app/).
 
 ## Implemented Research Components
 
@@ -168,7 +233,28 @@ The experiments use CPU-based infrastructure rather than physical embedded devic
 
 These controls are experimental safeguards, not a formally verified security boundary.
 
+### 8. Interactive Research Dashboard
+
+The frontend provides an independent visualization layer for exploring recorded experimental findings.
+
+Implemented capabilities include:
+
+- Responsive React component architecture.
+- Type-safe research data models.
+- Interactive quantization benchmark charts.
+- Research metric cards.
+- Agent architecture visualization.
+- Filterable research figure gallery.
+- Integrated manuscript and reproducibility resources.
+- Lazy-loaded benchmark components.
+- SEO metadata and custom favicon.
+- Static production deployment through Vercel.
+
+The frontend does not require access to a running Python backend, model inference server, or database.
+
 ## Technology Stack
+
+### AI and Research Infrastructure
 
 | Component | Technology |
 |---|---|
@@ -189,6 +275,20 @@ These controls are experimental safeguards, not a formally verified security bou
 | CI/CD | GitHub Actions |
 | Configuration | YAML |
 | Experimental Records | JSON |
+
+### Web Technology Stack
+
+| Component | Technology |
+|---|---|
+| User Interface | React |
+| Programming Language | TypeScript |
+| Build Tooling | Vite |
+| Interactive Charts | Recharts |
+| Interface Icons | Lucide React |
+| Styling | CSS |
+| Static Analysis | Oxlint |
+| Version Control | Git and GitHub |
+| Static Hosting | Vercel |
 
 ## Experimental Methodology
 
@@ -333,6 +433,8 @@ Identical success counts do not establish statistical equivalence.
 
 The experiments were performed on CPU-based infrastructure, not physical embedded devices or Texas Instruments hardware.
 
+Interactive comparisons are available through the [research dashboard](https://edgeagent-ai.vercel.app/).
+
 ### 6. Robustness Evaluation
 
 The robustness study evaluates selected tool-selection policy compliance behaviors.
@@ -405,11 +507,14 @@ The figures cover:
 - Robustness evaluation.
 - LLM judge reliability.
 
-Both PNG and vector PDF formats are available.
+Both PNG and vector PDF formats are available in the research repository.
 
-[Explore all research figures](research/figures/)
+- [Explore All Research Figures](research/figures/)
+- [Explore the Interactive Research Dashboard](https://edgeagent-ai.vercel.app/)
 
 ## Repository Structure
+
+The following tree summarizes the principal research, frontend, and documentation directories.
 
 ```text
 edgeagent-ai/
@@ -424,9 +529,33 @@ edgeagent-ai/
 ├── robustness/
 ├── research/
 │   ├── figures/
-│   ├── RESEARCH_PAPER.md
+│   ├── RESEARCH_PAPER_v1.1.md
 │   ├── EdgeAgent_AI_Research_Paper_v1.1.pdf
 │   └── REPRODUCIBILITY.md
+├── docs/
+│   └── screenshots/
+│       ├── dashboard-preview.png
+│       ├── research-metrics.png
+│       ├── resource-efficiency.png
+│       └── inference-performance.png
+├── web/
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── research/
+│   │       ├── figures/
+│   │       ├── EdgeAgent_AI_Research_Paper_v1.1.pdf
+│   │       └── REPRODUCIBILITY.md
+│   ├── src/
+│   │   ├── components/
+│   │   ├── data/
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── vite.config.ts
+│   └── README.md
 ├── tests/
 ├── .github/
 │   └── workflows/
@@ -501,6 +630,8 @@ The number of tests may change as the repository evolves.
 
 ### Run a Small Development Evaluation
 
+Linux or macOS:
+
 ```bash
 python -m evaluation.compare_agents \
   --config configs/default.yaml \
@@ -511,9 +642,167 @@ python -m evaluation.compare_agents \
   --output-dir results/local_development
 ```
 
-This command demonstrates the evaluation interface.
+Windows PowerShell:
+
+```powershell
+python -m evaluation.compare_agents `
+  --config configs/default.yaml `
+  --dataset benchmarks/custom_tasks.json `
+  --split development `
+  --max-tasks 5 `
+  --variants B0 B1 B2 B3 `
+  --output-dir results/local_development
+```
+
+These commands demonstrate the evaluation interface.
 
 For exact historical reproduction, use the original source commit, pinned model revision, dependency versions, and experiment-specific configuration.
+
+## Web Dashboard Development
+
+The frontend can be run independently of the Python research environment.
+
+### Frontend Prerequisites
+
+- Git.
+- npm.
+- A Node.js version compatible with the installed Vite version.
+- Node.js 20.19 or later within the 20.x series, or Node.js 22.12 or later.
+
+A supported Node.js LTS release is recommended.
+
+### Install Frontend Dependencies
+
+From the repository root:
+
+```bash
+cd web
+npm ci
+```
+
+### Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open:
+
+http://localhost:5173
+
+### Run Static Analysis
+
+```bash
+npm run lint
+```
+
+### Build the Production Application
+
+```bash
+npm run build
+```
+
+The build command performs TypeScript compilation and generates optimized static assets in the `web/dist/` directory, relative to the repository root.
+
+### Preview the Production Build
+
+```bash
+npm run preview
+```
+
+Open:
+
+http://localhost:4173
+
+### Frontend Documentation
+
+See [Frontend README](web/README.md) for additional information about the dashboard implementation.
+
+## Production Deployment
+
+The EdgeAgent AI research dashboard is publicly hosted on Vercel.
+
+**Production URL:** https://edgeagent-ai.vercel.app/
+
+### Deployment Architecture
+
+```text
+GitHub Repository
+        |
+        v
+    Main Branch
+        |
+        v
+ Vercel Build System
+        |
+        v
+ TypeScript Compilation
+        |
+        v
+ Vite Production Build
+        |
+        v
+ Optimized Static Assets
+        |
+        v
+ Public HTTPS Dashboard
+```
+
+### Vercel Deployment Configuration
+
+| Setting | Configuration |
+|---|---|
+| Repository | lgcchandu/edgeagent-ai |
+| Production Branch | main |
+| Framework Preset | Vite |
+| Root Directory | web |
+| Install Command | npm ci |
+| Build Command | npm run build |
+| Output Directory | dist |
+| Environment Variables | None required for the static dashboard |
+
+The dashboard is deployed as a static frontend and does not require a running Python inference backend.
+
+### Frontend Build Optimization
+
+The benchmark visualization component is lazy-loaded to separate the charting dependencies from the initial application bundle.
+
+The post-merge local production build reported:
+
+| JavaScript Bundle | Uncompressed | Gzip |
+|---|---:|---:|
+| Main Application | 251.64 kB | 77.60 kB |
+| Quantization Benchmarks | 415.46 kB | 117.51 kB |
+
+These values describe the validated local production build and may change with future source or dependency updates.
+
+### Production Validation
+
+The initial production deployment passed all 13 manual acceptance checks:
+
+| Validation | Result |
+|---|---|
+| Public website access without authentication | PASS |
+| Custom favicon and browser title | PASS |
+| Research metrics rendering | PASS |
+| All four interactive benchmark charts | PASS |
+| Agent architecture visualization | PASS |
+| Research manuscript accessibility | PASS |
+| Reproducibility documentation accessibility | PASS |
+| All 13 research figures | PASS |
+| Research gallery filtering | PASS |
+| GitHub navigation | PASS |
+| Mobile layout and navigation | PASS |
+| Hard refresh behavior | PASS |
+| No browser console errors observed during testing | PASS |
+
+Local frontend validation also completed successfully:
+
+- TypeScript compilation passed.
+- Vite production build passed.
+- Oxlint reported zero warnings and zero errors.
+
+These checks represent initial functional validation rather than comprehensive automated browser testing, accessibility certification, or production load testing.
 
 ## Research Workflows
 
@@ -553,6 +842,8 @@ See the [Reproducibility Guide](research/REPRODUCIBILITY.md) for detailed proced
 GitHub Actions artifacts may expire. Preserve original experimental archives separately for long-term verification.
 
 Independent experimental replication has not yet been performed.
+
+The research dashboard presents recorded results and is not a replacement for the original experimental artifacts or reproducibility procedures.
 
 ## Evaluation Metrics
 
@@ -620,7 +911,11 @@ The reserved-test designation does not establish that the tasks were absent from
 
 Negative results are documented alongside successful outcomes.
 
+The publicly deployed research dashboard does not remove or resolve these experimental limitations.
+
 ## Research Roadmap
+
+### Research Implementation
 
 - [x] Research objectives and experimental design.
 - [x] Small language model inference.
@@ -640,7 +935,31 @@ Negative results are documented alongside successful outcomes.
 - [x] Final reserved-test evaluation.
 - [x] Research manuscript and visualizations.
 - [x] Reproducibility documentation.
+
+### Research Dashboard and Deployment
+
+- [x] React and TypeScript frontend.
+- [x] Research metric visualization.
+- [x] Interactive quantization benchmark charts.
+- [x] Agent architecture visualization.
+- [x] Research documentation integration.
+- [x] Filterable research figure gallery.
+- [x] Responsive desktop and mobile layouts.
+- [x] Lazy-loaded benchmark components.
+- [x] SEO metadata and custom favicon.
+- [x] Frontend build and lint validation.
+- [x] GitHub pull request and merge.
+- [x] Public Vercel deployment.
+- [x] Manual production acceptance testing.
+- [x] Dashboard screenshot capture.
+
+### Future Milestones
+
 - [ ] Versioned research release.
+- [ ] Independent experimental replication.
+- [ ] Expanded automated frontend testing.
+- [ ] Larger multi-model and multi-seed evaluations.
+- [ ] Physical embedded-device benchmarking.
 
 ## Future Research
 
@@ -686,23 +1005,32 @@ The author is responsible for reviewing the implementation, experimental records
 
 **Lohit Chandu Golli**
 
+Software Engineer and PhD Student
+
 PhD Student in Technology and Artificial Intelligence  
 Southwest Baptist University
 
 M.S. in Computer Science  
 Northern Arizona University
 
-Research interests:
+### Research Interests
 
 - Agentic AI systems.
 - Large language models.
 - Resource-efficient machine learning.
+- Efficient LLM inference.
+- Distributed AI systems.
 - Edge AI.
 - Software engineering.
 - Intelligent systems.
 - Reliable AI evaluation.
 
-[GitHub Profile](https://github.com/lgcchandu)
+### Professional and Research Links
+
+- [GitHub Profile](https://github.com/lgcchandu)
+- [EdgeAgent AI Repository](https://github.com/lgcchandu/edgeagent-ai)
+- [Live Research Dashboard](https://edgeagent-ai.vercel.app/)
+- [Research Manuscript](https://edgeagent-ai.vercel.app/research/EdgeAgent_AI_Research_Paper_v1.1.pdf)
 
 ## Disclaimer
 
@@ -714,8 +1042,18 @@ The research manuscript is not peer-reviewed.
 
 The project is intended for research and educational purposes rather than production-critical deployment.
 
+The publicly deployed dashboard is a static research visualization interface, not a production LLM inference service.
+
+Reported experimental results should not be interpreted as guarantees of general model performance, production reliability, hardware compatibility, or security.
+
 ## License
 
 This project is released under the MIT License.
 
 See [LICENSE](LICENSE) for details.
+
+---
+
+**EdgeAgent AI | Independent AI Research | 2026**
+
+[Live Dashboard](https://edgeagent-ai.vercel.app/) · [Research Paper](research/EdgeAgent_AI_Research_Paper_v1.1.pdf) · [Reproducibility](research/REPRODUCIBILITY.md) · [GitHub](https://github.com/lgcchandu/edgeagent-ai)
